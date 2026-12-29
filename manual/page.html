@@ -79,7 +79,7 @@ footer{padding-block:26px 40px;font-size:14px;color:var(--soft);border-top:1px s
 {{panel lock | Ableton Move with Bitlock: step 7 is held and knob 1 is turned, the screen shows the filter as this step plays it}}
 <ul class="key"><li><b class="n">1</b> Hold a step</li><li><b class="n">2</b> Turn a knob. The step now has its own value, a lock.</li><li>Version {{version}}, for Bitwig Studio 6.2</li></ul>
 </div></header>
-<nav aria-label="Chapters"><div class="in"><a href="#install">Install</a><a href="#start">Quick start</a><a href="#steps">Steps</a><a href="#locks">Locks</a><a href="#trig">Step settings</a><a href="#pads">Pads</a><a href="#patterns">Tracks, clips</a><a href="#devices">Devices</a><a href="#slices">Slices</a><a href="#recording">Recording</a><a href="#variation">Variation</a><a href="#mixer">Mixer</a><a href="#controls">All controls</a><a href="#messages">Messages</a><a href="#limits">Limits</a></div></nav>
+<nav aria-label="Chapters"><div class="in"><a href="#install">Install</a><a href="#start">Quick start</a><a href="#steps">Steps</a><a href="#locks">Locks</a><a href="#trig">Step settings</a><a href="#pads">Pads</a><a href="#patterns">Tracks, clips</a><a href="#devices">Devices</a><a href="#slices">Slices</a><a href="#recording">Recording</a><a href="#variation">Variation</a><a href="#mixer">Mixer</a><a href="#controls">All controls</a><a href="#speech">Screen reader</a><a href="#messages">Messages</a><a href="#limits">Limits</a></div></nav>
 <main>
 
 <section id="install"><div class="in"><h2>Install</h2>
@@ -434,6 +434,22 @@ Shift | **Shift** + **step 7** | Swing. Knob 1 is for this clip. Amount, rate an
 <h3>By button</h3>
 <div class="find"><label for="find">Find</label><input id="find" type="search" placeholder="copy, mute, browser" autocomplete="off"><span id="hits" class="small" role="status" style="margin:0"></span></div>
 <div class="cols" id="list">{{controls}}</div>
+</div></section>
+
+<section id="speech"><div class="in"><h2>Screen reader</h2>
+<p>Schwung can read its screens aloud, and Bitlock takes part in it. Switch it on in Schwung, under Global Settings, Screen Reader. While Bitlock is closed, pressing **Shift** + **Menu** twice quickly does the same. Bitlock Standalone runs without Schwung and does not speak.</p>
+<p>Bitlock speaks when something changes and has come to rest. The next thing you do cuts it short, so you never have to wait for the end.</p>
+<table class="stack"><thead><tr><th>You do</th><th>Bitlock says</th></tr></thead><tbody>
+<tr><td>Choose a track, turn the **jog wheel**</td><td>The track, the device and the page, then the names of its knobs from 1 to 8. &ldquo;Filter, page 4 of 9. Cutoff, Resonance&rdquo;</td></tr>
+<tr><td>Touch a knob</td><td>Its name and value, and the steps that lock it. &ldquo;Cutoff: 1.20 kHz. locked on steps 3, 5 to 7&rdquo;</td></tr>
+<tr><td>Turn a knob</td><td>The new value, once you stop turning</td></tr>
+<tr><td>Hold a step</td><td>Its number, its notes, and the knobs locked on it. &ldquo;Step 5. C 2. locked: Drive&rdquo;</td></tr>
+<tr><td>Tap a step</td><td>&ldquo;Step 5 on&rdquo; or &ldquo;Step 5 off&rdquo;</td></tr>
+<tr><td>**Left**, **Right**</td><td>Which steps you see now. &ldquo;Steps 17 to 32&rdquo;</td></tr>
+<tr><td>Open a list or a page</td><td>What it is, the chosen line and its place. &ldquo;Tracks. Bass, 4 of 12. chosen&rdquo;. When you close it, where you are again.</td></tr>
+<tr><td>Play a pad</td><td>The note or the chord, but only while Bitwig stands still. It does not talk into the music.</td></tr>
+</tbody></table>
+<p>All messages at the bottom of the screen are read too. What only the lights show is not: which steps have notes, what plays now, and the colours of the pads.</p>
 </div></section>
 
 <section id="messages"><div class="in"><h2>Messages</h2>

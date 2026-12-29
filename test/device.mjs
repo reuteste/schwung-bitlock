@@ -5,12 +5,13 @@ const { build } = createRequire(here("../../schwung-movy/package.json"))("esbuil
 export async function boot(sendExternal) {
     const out = join(mkdtempSync(join(tmpdir(), "bitlock-")), "ui.mjs");
     await build({ entryPoints: [here("../move/main.mjs")], bundle: true, format: "esm", outfile: out, plugins: [{ name: "shared", setup(b) { b.onResolve({ filter: /^\/data\/UserData\/schwung\/shared\// }, (a) => ({ path: here("../../schwung/src/shared/" + a.path.slice(29)) })); } }] });
-    const px = new Uint8Array(8192), leds = {}, ccs = {}, dev = { leds, ccs, px, ledCount: 0, maxPerTick: 0, strokes: 0 };   /* strokes: fill_rect calls since the screen was cleared */
+    const px = new Uint8Array(8192), leds = {}, ccs = {}, dev = { leds, ccs, px, ledCount: 0, maxPerTick: 0, strokes: 0, said: [] };   /* strokes: fill_rect calls since the screen was cleared; said: what went to the screen reader, which is on in every test */
     Object.assign(globalThis, {
         clear_screen: () => { px.fill(0); dev.strokes = 0; }, print() {}, text_width: (t) => t.length * 6,
         fill_rect(x, y, w, h, c) { dev.strokes++; for (let j = Math.max(0, y); j < Math.min(64, y + h); j++) for (let i = Math.max(0, x); i < Math.min(128, x + w); i++) px[j * 128 + i] = c; },
         move_midi_internal_send(p) { dev.ledCount++; (p[1] === 0x90 ? leds : ccs)[p[2]] = p[3]; return true; },
         move_midi_external_send: (p) => sendExternal(p),
+        host_send_screenreader: (t) => { dev.said.push(t); },
     });
     await import(pathToFileURL(out)); globalThis.init();
     dev.tick = () => { dev.ledCount = 0; globalThis.tick(); dev.maxPerTick = Math.max(dev.maxPerTick, dev.ledCount); };

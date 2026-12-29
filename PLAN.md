@@ -2,7 +2,7 @@
 
 The working diary: decisions, measurements and what was tried where, in the order it happened. Start with [README.md](README.md).
 
-Status 2026-12-29: version 0.12.0, with everything below and standalone, works on a real Move with Bitwig 6.2 Beta 3, in both variants. It is the first public release. `tools/pack.sh` packs a release into `dist/`. Next: feedback from real use.
+Status 2026-12-29: version 0.13.0, with everything below and standalone, works on a real Move with Bitwig 6.2 Beta 3, in both variants. 0.12.0 was the first public release, 0.13.0 adds the screen reader. `tools/pack.sh` packs a release into `dist/`. Next: feedback from real use.
 
 ## Idea
 
@@ -675,6 +675,20 @@ Nothing is written while turning, because every lock is an undo step of its own 
 - `56 STEPS` was cut to `56 STE` over the touched knob. A value too long for the cell now shows its short form.
 - The variant over Move's own software said `BOTH NEED THE SAME BITLOCK VERSION` after the update: Schwung's background program had kept 0.11.0, and `/etc/init.d/move stop` and `start` do not end it. `restart-move.sh` or switching Move off and on does.
 - To try by hand: the lights of the four clip rows, the list with many tracks, Mute + click.
+
+## Screen reader (built 2026-12-29, listened to on a real Move, version 0.13.0)
+
+Schwung asks new modules to speak through `shared/screen_reader.mjs`. Nothing else was changed: drawing, lights and messages to Bitwig are the same.
+
+- **How Schwung speaks:** only the newest text counts, and it is spoken once nothing newer has come for 0.3 s. So one whole text is sent after the screen has rested for
+  0.12 s, and what was sent less than 0.35 s ago is sent again together with what is new.
+- **`move/speech.mjs`** decides what is new of a screen (`Voice`) and turns Bitlock's short capitals into words (`sayOf`, `settingOf`, `chordOf`). **`told()` in `main.mjs`** puts the
+  screen into words, in the order of `draw()`. A new screen needs a branch in both. Messages (`toast`) are read by themselves.
+- **Said although only lights show it:** a step tapped on or off, Left and Right, Shift + track button, letters typed in the search.
+- **Not said:** names of pads while Bitwig plays, which steps have notes, what plays.
+- **Standalone is silent.** `host_send_screenreader` does nothing in movy-host, so nothing is worked out there either.
+- **Cost:** 1 to 2 % more time per frame (interpreter without compiling, on the Mac).
+- **Tests:** `test/speech.test.mjs`. The simulated Move has the screen reader on in all tests, so the saved screens prove that it draws nothing.
 
 ## M0 results (Bitwig 6.2 Beta 3, 2026-12-27)
 

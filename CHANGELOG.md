@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0
+
+- **Screen reader**: Bitlock speaks through Schwung's screen reader, on every screen. It names tracks, pages, knobs with their values and locks, steps, lists and messages. Only the version that runs in Schwung speaks, not the standalone one.
+
 ## 0.12.0
 
 The first public release.

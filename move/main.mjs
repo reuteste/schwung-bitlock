@@ -11,6 +11,7 @@ import { scaleOf } from "./modes/melodic.mjs";
 import { header, touchHeader, picturePage, emptyPage, chainPage } from "./look.mjs"; import { iconOf, fullName } from "./icons.mjs"; import { OWN, trackFace } from "./faces/own.mjs";
 import { mixerPage, crossPage, typePage, levelBars, tunerPage, clipsPage, tracksPage, lengthPage, countPage, chordPage, listPage, filterLine, filterPage, connectPage, fadeHeader } from "./screens.mjs";
 import { shortName, shortNames, shortOption, startOf } from "./names.mjs";
+import { Voice, sayOf, nameOf, noteOf, chordOf, settingOf, runsOf } from "./speech.mjs";
 import { faceFor, smallFor } from "./faces/index.mjs"; import { slicePicture } from "./faces/slices.mjs"; import { SLICE, COUNT, LEAST, sliceAt, valueOf, lockTo, countOf } from "./slices.mjs"; import { SHAPES, height, away } from "./shapes.mjs";
 
 const PAD0 = 68, PADS = 32, STEP0 = 16, LEDS_PER_TICK = 12;
@@ -142,6 +143,9 @@ let morph = null;               /* { v, at, sentAt, dirty }: the volume knob, fa
 const tops = Array.from({ length: STRIPS * 2 }, () => ({ v: 0, at: 0 }));   /* the highest point of each level, held for a second */
 let ear = null, heardAt = 0;     /* the last note a Tuner heard, which stays for a moment */
 let steps = [], lane = -1, now = 0, redraw = true, drawnAt = 0;
+/* Schwung's screen reader. seen: what draw() worked out about the knobs. hush: nothing is said, as it would talk into the music. Without Schwung there is none */
+const voice = new Voice(), speaks = () => !alone() && typeof globalThis.host_send_screenreader === "function", hear = (t) => { if (speaks()) voice.event(now, t); };
+let seen = null, hush = false, tuned = { note: "", off: 0 };
 
 const link = new Link((p) => move_midi_external_send(p), (type, i, d) => {
     if (m.apply(type, i, d)) { ui.cursor = m.placeOf(m.sel); dropHold(); guess.clear(); knobs.clear(); sets.clear(); drafts.clear(); ui.picker = -1; ui.newTrack = -1; ui.wantPage = -1; ui.lenTo = 0; ui.spage = 0; }
@@ -159,7 +163,7 @@ const link = new Link((p) => move_midi_external_send(p), (type, i, d) => {
     redraw = true;
 }, () => { ui.rows = NO_ROWS; pads.clear(); force.clear(); hand.clear(); ui.typing = false; ui.carry = null; ui.refused = link?.up ? m.refused : -1; ui.lent.clear(); dropHold(); guess.clear(); knobs.clear(); m.sounding = []; m.head = m.headIn = NONE; m.held.step = NONE; ui.panel = -1; sets.clear(); drafts.clear(); faders.clear(); redraw = true; });
 
-const holding = () => steps.length > 0, toast = (t) => { ui.toast = t; ui.toastTo = now + 1200; redraw = true; };
+const holding = () => steps.length > 0, toast = (t) => { ui.toast = t; ui.toastTo = now + 1200; redraw = true; if (!hush) hear(sayOf(t)); };
 /* the device list: what Bitwig sent, and a last line to add one */
 const noDevice = (n) => n >= MIX && n <= GLOBAL, own = (x) => noDevice(x.number);
 function listed() {
@@ -212,7 +216,7 @@ function stepPage(n) {
         if (holding()) return toast("LET GO FIRST");
         link.cmd(T.WINDOW, [w]); m.clip.window = w; m.flags.fill(0); m.lockedAt.forEach((l) => l.fill(false)); m.head = NONE; guess.clear();   /* Bitwig sends them at once */
     }
-    ui.spage = n & 3;
+    ui.spage = n & 3; hear(`Steps ${n * 16 + 1} to ${n * 16 + 16}`);
 }
 /* steps of a beat and of a bar, by the length of a step as in STEP_LENGTHS */
 const beatLen = () => rhythmic() ? 4 : [1, 2, 4, 8, 3, 6][m.clip.grid] ?? 4, barLen = () => beatLen() * 4;
@@ -414,7 +418,7 @@ function stepDown(x) {
         ui.tools = -1; ui.newTrack = -1; ui.picker = -1; if (on && !anyTrigger() && pads.size) {   /* the first step: from now on the held pads play in the rhythm */
             for (const [p, notes] of pads) { for (const n of notes) link.note(false, n, 0); hand.set(p, fixed(100)); } sendHand();
         }
-        link.cmd(T.RHYTHM, [0, x, on ? 1 : 0]); guess.set(x, { on, to: now + ECHO }); return;
+        link.cmd(T.RHYTHM, [0, x, on ? 1 : 0]); guess.set(x, { on, to: now + ECHO }); hear(`Step ${x + 1} ${on ? "on" : "off"}`); return;
     }
     if (btn.has(C.MoveDelete) && !holding()) { if (isOn(x)) { link.cmd(T.TRIG, [x, 0, 0, 0]); guess.set(x, { on: false, to: now + ECHO }); toast(`STEP ${first() + x + 1} CLEARED`); } return; }
     if (btn.has(C.MoveCopy)) {
@@ -435,7 +439,7 @@ function stepUp(x) {
         const on = !isOn(x);
         if (!m.clip.notes) toast("NOT A NOTE TRACK");
         else if (on && first() + x >= m.clip.len && m.clip.exists) toast("CLIP ENDS AT " + m.clip.len);
-        else { link.cmd(T.TRIG, [x, on ? 1 : 0, on ? stepNote() : ui.note, fixed(100)]); guess.set(x, { on, to: now + ECHO }); }
+        else { link.cmd(T.TRIG, [x, on ? 1 : 0, on ? stepNote() : ui.note, fixed(100)]); guess.set(x, { on, to: now + ECHO }); hear(`Step ${first() + x + 1} ${on ? "on" : "off"}`); }
     }
     steps.splice(at, 1);
     edits.clear();
@@ -613,13 +617,13 @@ function padDown(p, v) {
     if (link.up && mode().tap?.(env, p)) { pads.set(p, []); renote(); return env.show(); }
     const notes = padNotes(p), fills = link.up && mode().fills?.(env, p); if (!notes.length && !fills) return;
     if (link.up && rhythmic() && anyTrigger()) {
-        pads.set(p, notes); hand.set(p, v); sendHand(); mode().press(env, p, notes, v);
+        pads.set(p, notes); hand.set(p, v); sendHand(); hush = true; mode().press(env, p, notes, v); hush = false;
         if (m.rec && m.playing && !runs() && !m.arranger.rec) toast("CLIP NOT PLAYING"); return;
     }
     const shared = heldNotes(false, p), wrote = heldNotes(true, p); for (const n of notes) if (shared.has(n)) link.note(false, n, 0);   /* struck again, so that one start always has one end */
     const sent = notes.filter((n) => link.note(true, n, v)); if (sent.length || fills) pads.set(p, sent);
     if (m.rec && m.playing && !holding() && m.clip.notes) { if (!runs()) { if (!m.arranger.rec) toast("CLIP NOT PLAYING"); } else { for (const n of notes) { if (wrote.has(n)) link.cmd(T.PLAYED, [0, n, 0]); link.cmd(T.PLAYED, [1, n, v]); } taken.add(p); } }
-    mode().press(env, p, notes, v); if (link.up && rhythmic()) toast("SET STEPS FIRST");   /* until then the pads just play */
+    hush = m.playing && !holding(); mode().press(env, p, notes, v); hush = false; if (link.up && rhythmic()) toast("SET STEPS FIRST");   /* until then the pads just play */
 }
 /* on the repeat page of a held step the top pads are the passes of its cycle */
 const passPad = (p) => holding() && ui.trigPage === 2 && p >= 24 && (p & 7) < cycleLen() && cycleLen() > 1;
@@ -646,7 +650,7 @@ function button(c) {
     if (c >= C.MoveRow4 && c <= C.MoveRow1) {
         const r = C.MoveRow1 - c; if (btn.has(C.MoveMute)) return mute(rowTrack(r));
         if (holding()) return;
-        if (sh) toRows((m.group & ~3) + r); else if (rowTrack(r) >= 0) link.cmd(T.SELECT, [rowTrack(r)]);
+        if (sh) { toRows((m.group & ~3) + r); hear("Track buttons: " + besides().join(", ")); } else if (rowTrack(r) >= 0) link.cmd(T.SELECT, [rowTrack(r)]);
     }
     else if (c === C.MovePlay && sh) { link.cmd(T.ARRANGE, [1]); toast("ARRANGER PLAYS"); }
     else if (c === C.MovePlay) link.cmd(T.PLAY, [m.playing ? 0 : 1]);
@@ -679,6 +683,7 @@ function typing(on) {
 }
 function type(key) {
     const was = ui.words; ui.words = key === "ALL" ? "" : key === "DEL" ? was.slice(0, -1) : was.length < 24 ? was + key.toLowerCase() : was;
+    if (ui.words !== was) hear({ ALL: "all deleted", DEL: "deleted", " ": "space", "-": "dash", ".": "dot", "&": "and" }[key] ?? key);
     if (ui.words !== was) link.cmd(T.SEARCH, [ui.words.length, ...[...ui.words].map((c) => c.charCodeAt(0))]); redraw = true;
 }
 /* Back with nothing open: into the background, as in other Schwung tools */
@@ -812,6 +817,7 @@ const number = () => m.track ? "" + (m.sel + 1) : "NO TRACK", whose = () => !m.t
 /* a page of settings: a picture above their names. cells: eight of { label, name, min, max, q, options, from, flip (its line is full at the first option), telling (its value is its label), below (shorter words for the row below) } or null; value: the real one;
    show: in words; face and info: the picture and what it shows */
 function settings({ tab, name = "", right, cells, value, show, face, info, index = 0, count = 1, groups, footer }) {
+    seen = { cells, value, show, info };
     const from = (F) => F.from ?? (F.min < 0 ? F.min / (F.min - F.max) : 0), touched = cells[ui.touch];
     if (touched) touchHeader(ctx, touched.name, show(touched, value(touched, ui.touch)) ?? ""); else header(ctx, tab, name, right);
     picturePage(ctx, { face, info, values: cells.length <= 4, touched: ui.touch, index, count, groups: groups ?? Array.from({ length: count }, (_, i) => i), knobs: Array.from({ length: KNOBS }, (_, k) => { const F = cells[k]; if (!F) return null; const v = value(F, k), to = F.max > F.min ? (v - F.min) / (F.max - F.min) : 0, at = F.flip ? 1 - to : to; return { label: F.telling && v ? show(F, v) : F.label, value: show(F, v) ?? "", below: F.below?.(v), now: at, base: at, locked: false, from: from(F), live: false, marked: false }; }) });
@@ -939,6 +945,7 @@ function draw() {
         /* Bitwig gives text for the base value only, so a lock reads as a percentage */
         const n = slices();
         show = (key, raw, where) => { const k = +key.slice(1), d = dec && dec[k], v = d ? d.value : raw; if (slicePage() && (k === COUNT || k === SLICE && n)) return k === COUNT ? "" + (n || "OFF") : sliceAt(v, n) + (where === "header" ? " OF " + n : ""); return list[k] ? (where === "header" && !d && Math.round(v) === real(k, m.params[k].value) && !/^(true|false)$/.test(m.params[k].text) && m.params[k].text) || (list[k][Math.round(v)] ?? null) : d ? Math.round(v * 100) + "%" : m.params[k].text; };
+        seen = { dec, values, show, list };
     }
     const label = m.page.name || m.page.device, right = m.page.off && !h && !scene ? "OFF" : label === middle ? "" : label;
     const o = { page, metaIndex: buildMetaIndex({ chainParams: chain }), values, modValues: mod, decorations: dec, viz, pageIndex: at, pageCount: groups.length, pageGroups: groups, touched: ui.touch, displayFor: show,
@@ -961,12 +968,84 @@ function draw() {
         : scene ? (btn.has(C.MoveDelete) ? [["KNB", "TAKE OUT"]] : [["KNB", "SET"], ["VOL", "FADE"], ["< >", "A B"]]) : btn.has(C.MoveMute) ? m.page.device && !noDevice(flat[m.page.index]) ? [["STEP TRACK", "MUTE"], ["CLK", m.page.off ? "ON" : "OFF"]] : [["STEP", "MUTE"], ["TRACK", "MUTE"]] : btn.has(C.MoveDelete) ? [["STEP", "CLEAR"], ["KNB", "LOCKS"]] : btn.has(C.MoveCopy) ? [["STEP", ui.copied ? "PASTE" : "COPY"], ...(mode().stores && !ui.copied ? [["PAD", "STORE SET"]] : [])] : clickedPage() && chain.length ? [["KNB", "KEEP"], ["DEL", "LET GO"]] : audio() ? [["STEP", "LOOP"], ["JOG", "PAGE"], ["CLK", "DEV"]] : [["JOG", "PAGE"], ["CLK", "DEVICE"]]);
 }
 
+/* ---------- the screen in words, in the order of draw(): what is open, and what is held or touched on it. See Voice.see for the lines */
+const trackName = (t) => t < TRACKS && !m.strip(t).name ? `track ${t + 1}` : nameOf(m.strip(t).name), besides = () => [0, 1, 2, 3].map(rowTrack).filter((t) => t >= 0).map(trackName), placeIn = (i, n) => n > 1 ? `, ${i + 1} of ${n}` : "";
+/* the names of a page of knobs; behind a gap the number tells which knob comes next */
+const knobNames = (l) => l.map((n, k) => { const t = n && nameOf(n); return !n ? "" : !t ? `knob ${k + 1}` : (k && !l[k - 1] ? `knob ${k + 1} ` : "") + t; }).filter(Boolean).join(", "), laneSaid = () => m.drum.name ? nameOf(m.drum.name) : noteOf(noteName(m.drum.lane));
+function told() {
+    const base = [], over = [], line = (l) => (key, text, quiet) => { if (text) l.push([key, "" + text, !!quiet]); }, put = line(base), add = line(over), k = ui.touch, all = [base, over], above = [null, over];
+    const who = () => put("who", m.track ? `Track ${m.sel + 1}, ${trackName(m.sel)}` : "No track chosen"), touch = (name, value) => { if (name) { add("touch" + k, name + ":"); add("value" + k, value); } else add("touch" + k, `knob ${k + 1}: nothing`); };
+    const touchCell = () => { const F = seen.cells[k]; if (k >= 0) touch(F?.name, F && (F.name === "Knob" ? aim() < 0 ? "none" : nameOf(m.params[aim()].name) : settingOf(F.name, seen.show(F, seen.value(F, k))))); };
+    if (!link.up) { put("screen", "Bitlock"); put("line", link.status === "version" ? "Move and Bitwig need the same version of Bitlock" : "waiting for Bitwig on the USB-C cable"); return all; }
+    if (m.browser.open) {
+        const b = m.browser, found = b.total ? b.total + " found" : "nothing found", x = b.filters[k], one = b.rows.find((r) => r?.on && r.chosen);
+        if (ui.typing) { put("screen", "Search"); put("words", ui.words, true); put("found", found); return all; }
+        put("screen", "Browser"); put("type", nameOf(b.type)); if (k >= 0 && k < FILTERS.length) { touch(FILTERS[k].toLowerCase(), !x?.on ? "not here" : x.chosen ? nameOf(x.name) : "all"); add("found", found); return all; }
+        put("line", one ? nameOf(one.name) + placeIn(b.at - 1, b.total) : found); return all;
+    }
+    if (m.arranger.left) { put("screen", "Count-in"); put("line", m.arranger.left); return all; }
+    if (ui.newTrack >= 0) { const x = NEW_TRACKS[ui.newTrack]; put("screen", "New track"); put("line", sayOf(x.name) + placeIn(ui.newTrack, NEW_TRACKS.length)); put("about" + ui.newTrack, sayOf(x.note)); return all; }
+    if (ui.picker >= 0) {
+        const list = listed(), at = Math.min(ui.picker, list.length - 1), x = list[at]; put("screen", m.rack.view ? "Inside " + nameOf(m.rack.title) : "Devices"); who(); if (!x) { put("line", "empty, fill it in Bitwig"); return all; }
+        const c = m.rack.view === 1 ? null : chainItem(x), named = !c || !x.add && !own(x); put("line", (named ? nameOf(c ? c.name : x.name) : sayOf(c.name)) + placeIn(at, list.length)); put("off" + at, x.off && (c ? "off" : "muted"));
+        put("about" + at, c ? sayOf(c.note.replace(/^OFF(, )?/, "")) : x.empty ? "empty" : x.inside ? "more inside" : ""); return all;
+    }
+    if (ui.menu && !holding()) {
+        const t = m.shown[ui.cursor], from = ui.scenes * 8; if (ui.menu === M_TRACKS) {
+            put("screen", "Tracks"); put("line", (t === undefined ? "new track" : trackName(t)) + placeIn(ui.cursor, lines())); if (t === undefined) return all;
+            put("group" + t, m.isGroup(t) && "group"); put("open" + t, m.isGroup(t) && (m.isOpen(t) ? "open" : "folded")); put("in" + t, m.depth(t) > 0 && "in a group"); put("mute" + t, m.tracks[t].mute && "muted"); put("now" + t, t === m.sel && "chosen"); return all;
+        }
+        put("screen", "Clips"); put("from", `${from + 1} to ${from + 8}`); put("pattern", m.pattern === NONE ? "" : `pattern ${m.pattern + 1}` + (m.queued === NONE ? "" : `, then ${m.queued + 1}`));
+        for (let r = 0; r < 4; r++) { const i = rowTrack(r), l = Array.from({ length: 8 }, (_, s) => from + s).filter((s) => clipAt(r, s) & 1).map((s) => s + 1); if (i >= 0) put("row" + r, `${trackName(i)}${m.strip(i).mute ? ", muted" : ""}, ${l.length ? (l.length > 1 ? "clips " : "clip ") + runsOf(l) : "no clips"}`); }
+        return all;
+    }
+    if (btn.has(C.MoveLoop) && !holding()) { add("loop", rhythmic() ? "Rhythm length" : "Clip length"); add("length", !rhythmic() && !m.clip.exists ? "no clip" : "length " + seqLen()); return above; }
+    if (panel() === S_MIXER) {
+        const x = m.mixer, i = column(k), t = x.tracks[i], stems = ui.fader === STEMS, s = stems ? m.stems[i & 7] : m.strip(i), l = [0, 1, 2, 3, 4, 5, 6, 7].map(column).filter((n) => m.strip(n).exists);
+        put("screen", "Mixer"); if (!mixed()) return all; put("kind", nameOf(x.name)); if (!stems) { who(); put("bank", !l.length ? "" : ui.bank < OTHERS ? "faders of tracks " + runsOf(l.map((n) => n + 1)) : "faders of effect tracks and master"); }
+        if (k < 0) { if (ui.fader === SIDES && sets.has(V.FADER)) { add("touch", "Crossfader:"); add("value", nameOf(m.values[V.FADER].text)); } return all; }
+        const there = t && t.kind === x.kind && t.has; touch(there && (stems ? nameOf(s.name) || `stem ${k + 1}` : trackName(i)), there && (ui.fader === SIDES ? ["side A", "both sides", "side B"][Math.round((faders.get(i)?.v ?? t.v) * 2)] : nameOf(t.text)));
+        if (there) { add("mute" + k, s.mute && "muted"); add("solo" + k, t.solo && "solo"); add("arm" + k, t.arm && "armed"); } return all;
+    }
+    if (panel() === S_TAKES) { const l = takes(), p = l[ui.take]; put("screen", "Takes"); who(); put("line", p === undefined ? "no clip on this track" : `pattern ${p + 1}` + placeIn(ui.take, l.length)); put("now" + p, p !== undefined && p === m.pattern && "is played now"); put("click", p !== undefined && "click to play", true); return all; }
+    const open = panel() >= 0, tools = ui.tools >= 0 && !holding();
+    if (open || tools) {
+        const none = seen.info.none; put("screen", open ? sayOf(PANELS[ui.panel][0]) : ui.tools ? "Options" : "Generator"); if (none) put("none", none === true ? "no clip" : sayOf(none));
+        if (ui.panel === S_SHAPE && aim() >= 0) put("aim", "for " + nameOf(m.params[aim()].name)); put("cells", knobNames(seen.cells.map((F) => F?.name)));
+        put("click", open ? { [S_QUANT]: "click to quantize", [S_TEMPO]: "click to tap the tempo", [S_ARP]: "click to end the notes", [S_SHAPE]: "click to write" }[ui.panel] : !ui.tools && "click to write", true); touchCell(); return all;
+    }
+    const h = holding(), scene = sceneEdit(), H = m.held.step === steps[0] ? m.held : { count: 0, notes: [] }, below = ui.panel >= 0 || ui.menu > 0;
+    if (h) {
+        const x = steps[0], tr = heldNow(1, 7); add("step", steps.length > 1 ? steps.length + " steps" : `Step ${first() + x + 1}`);
+        if (steps.length < 2) { add("silent", silent(x) && "muted"); add("note", !H.count ? isOn(x) ? "" : "empty" : m.drum.on ? laneSaid() : H.notes.slice(0, H.count).map((n) => noteOf(noteName(clamp(n + tr, 0, 127)))).join(", ") + (H.count > 4 ? ` and ${H.count - 4} more` : "")); }
+    }
+    if (ui.faceTo && mode().picture) { const c = mode().picture(env); if (c.line === undefined) { add("chord", chordOf(c.name)); add("shape", sayOf(c.shape.replace(/ {2}/g, ", "))); } else { add("place", sayOf(c.key)); add("chord", chordOf(c.name)); add("notes", c.notes.map((n) => noteOf(noteName(n))).join(", ")); } return above; }
+    if (h && ui.trigPage) { add("trig", sayOf(HELD[ui.trigPage][0]) + " page"); add("~cells", knobNames(seen.cells.map((F) => F?.name))); touchCell(); return above; }
+    const flat = m.page.groups, group = flat[m.page.index], mine = flat.flatMap((g, i) => g === group ? [i] : []), names = m.params.map((p) => p.exists ? p.name : ""), any = names.some(Boolean), at = mine.indexOf(m.page.index), { dec, values, show, list } = seen;
+    if (scene) add("scene", "Scene " + "AB"[side()]);
+    if (!h) { who(); put("drum", m.track && m.drum.on && laneSaid(), m.rec && m.playing); }
+    if (m.track) {
+        const device = nameOf(fullName(m.page.device)), name = nameOf(m.page.name); put("device", device); put("off", m.page.off && "off"); put("page", [name !== device && name, mine.length > 1 && `page ${at + 1} of ${mine.length}`].filter(Boolean).join(", "));
+        put("knobs", any ? knobNames(names) : m.tuner ? "play a note" : clickedPage() ? "click a knob in Bitwig" : group === REMOTES || group === GLOBAL ? "add knobs in Bitwig" : "no knobs on this page");
+        if (!any && m.tuner && heardAt && !h) {   /* a note that wavers a little is not said over and over */
+            const c = Math.round(ear.cents), off = Math.abs(c) <= 3 ? 0 : c; if (ear.note !== tuned.note || !off !== !tuned.off || Math.abs(off - tuned.off) > 4) tuned = { note: ear.note, off };
+            add("tune", `${noteOf(tuned.note)}, ${tuned.off ? `${Math.abs(tuned.off)} cents ${tuned.off < 0 ? "flat" : "sharp"}` : "in tune"}`);
+        }
+    }
+    const locked = names.filter((n, i) => n && dec?.[i]); add("+locked" + m.page.index, locked.length && (h ? "locked: " : "holds ") + locked.map(nameOf).filter(Boolean).join(", "), true);
+    if (k >= 0) {
+        const p = m.params[k], d = dec?.[k], t = p.exists ? show("p" + k, values["p" + k], "header") ?? "" : "", i = list[k] ? list[k].indexOf(t) : -1, on = !h && !scene && !rhythmic() ? m.lockedAt[k].flatMap((v, x) => v ? [first() + x + 1] : []) : [];
+        touch(p.exists && (nameOf(p.name) || `knob ${k + 1}`), /^(ON|OFF|\d+ OF \d+)$/.test(t) ? sayOf(t) : nameOf(i >= 0 ? m.options[k][i] : t)); if (d) add("lock" + k, h ? "locked" : "in the scene"); if (on.length) add("locks" + k, `locked on step${on.length > 1 ? "s" : ""} ${runsOf(on)}`, true);
+    }
+    return h && below ? above : all;
+}
+
 /* the shared LED cache outlives a module, while Schwung clears the lights before init */
 const repaint = () => { invalidateLedCache(); shown.forEach((x) => x.clear()); redraw = true; };
-globalThis.init = () => { repaint(); ownVolume(1); };
-globalThis.onResume = () => { if (m.fill && btn.has(C.MoveCapture)) link.cmd(T.FILL, [0]); repaint(); btn.clear(); ui.menu = 0; ui.from = -1; ui.clip = null; ui.tools = -1; ui.newTrack = -1; closePanel(); ownVolume(1); ui.touch = -1; dropHold(); redraw = true; };
+globalThis.init = () => { voice.forget(); repaint(); ownVolume(1); };
+globalThis.onResume = () => { voice.forget(); if (m.fill && btn.has(C.MoveCapture)) link.cmd(T.FILL, [0]); repaint(); btn.clear(); ui.menu = 0; ui.from = -1; ui.clip = null; ui.tools = -1; ui.newTrack = -1; closePanel(); ownVolume(1); ui.touch = -1; dropHold(); redraw = true; };
 globalThis.onUnload = () => { flushEdits(); if (btn.has(C.MoveCapture) && m.fill) link.cmd(T.FILL, [0]); releaseAll(); link.close(); ownVolume(0); };
-globalThis.tick = () => { now = Date.now(); link.tick(now); if (link.up) timers(); paint(); if (redraw && now - drawnAt >= DRAW_EVERY) { redraw = false; drawnAt = now; draw(); } };
+globalThis.tick = () => { now = Date.now(); link.tick(now); if (link.up) timers(); paint(); if (redraw && now - drawnAt >= DRAW_EVERY) { redraw = false; drawnAt = now; draw(); if (speaks()) voice.see(now, ...told()); } voice.tick(now); };
 globalThis.onPowerButton = askLeave;   /* movy-host calls it */
 globalThis.onMidiMessageExternal = (d) => link.feed(d);
 globalThis.onMidiMessageInternal = (msg) => {

@@ -1,6 +1,6 @@
 {
   "modules": {
-    "bitlock": { "version": "0.12.0", "download_url": "https://github.com/reuteste/schwung-bitlock/releases/download/v0.12.0/bitlock-module.tar.gz" },
-    "bitlock-standalone": { "version": "0.12.0", "download_url": "https://github.com/reuteste/schwung-bitlock/releases/download/v0.12.0/bitlock-standalone-module.tar.gz" }
+    "bitlock": { "version": "0.13.0", "download_url": "https://github.com/reuteste/schwung-bitlock/releases/download/v0.13.0/bitlock-module.tar.gz" },
+    "bitlock-standalone": { "version": "0.13.0", "download_url": "https://github.com/reuteste/schwung-bitlock/releases/download/v0.13.0/bitlock-standalone-module.tar.gz" }
   }
 }

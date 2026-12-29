@@ -16,6 +16,7 @@ for (const when of ["not connected", "connected"]) {
     ok(when + ": Back closes the question", () => { ask(); jog(1); tap(BACK); tap(CLICK); assert.deepEqual(took(), []); tap(BACK); });
 }
 ok("nothing plays while it asks", () => { globalThis.onPowerButton(); sent = []; dev.in(0x90, 70, 99); dev.in(0x90, 16, 127); assert(!sent.some((x) => x[0] === 0x90)); tap(BACK); dev.in(0x90, 70, 99); dev.in(0x80, 70, 0); assert(sent.some((x) => x[0] === 0x90)); });
+ok("says nothing to a screen reader: movy-host has no speech", () => assert.deepEqual(dev.said, []));
 
 const dir = mkdtempSync(join(tmpdir(), "bitlock-sa-")), mod = join(dir, "mod"), S = join(dir, "schwung"), out = join(dir, "out"), src = fileURLToPath(new URL("../move/standalone/", import.meta.url));
 mkdirSync(mod); mkdirSync(S); const script = (p, t) => { writeFileSync(p, `#!/bin/sh\n${t}\n`); chmodSync(p, 0o755); };

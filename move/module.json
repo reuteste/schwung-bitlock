@@ -1,7 +1,7 @@
 {
     "id": "bitlock",
     "name": "Bitlock",
-    "version": "0.12.0",
+    "version": "0.13.0",
     "author": "Bitlock",
     "description": "Elektron-style step sequencer for Bitwig Studio over USB-C. Needs the Bitlock extension in Bitwig.",
     "component_type": "overtake",

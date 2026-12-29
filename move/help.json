@@ -8,6 +8,7 @@
     { "title": "Tracks, Clips", "lines": ["Track button:", " choose a track", "Shift + Menu: tracks", "Menu: clips on pads,", " patterns on steps"] },
     { "title": "Devices", "lines": ["Jog: next page", "Jog click: devices", "Mute + jog click:", " device on, off"] },
     { "title": "Shift + Step", "lines": ["1: Mixer", "2: Clip editor", "3: Recording", "4: Shapes", "5: Tempo", "6: Metronome", "7: Swing", "8: Pad mode", "9: Key, scale", "10: Velocity", "11: Arpeggiator", "12: Audio loops", "13: Fill", "14: Takes", "15: Double the clip", "16: Quantize"] },
+    { "title": "Screen Reader", "lines": ["Bitlock speaks when", "Schwung's screen", "reader is on.", "", "Touch a knob: name,", " value, locks", "", "Hold a step: note,", " locked knobs", "", "Pads are named while", "Bitwig is stopped."] },
     { "title": "Leave", "lines": ["Back: close a page,", " then go to Move", "Shift + Back: end", "", "Always works: Shift", " + touch volume", " + jog click"] },
     { "title": "Manual", "lines": ["All controls:", "reuteste.github.io/", "schwung-bitlock/", "manual"] }
   ]

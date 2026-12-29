@@ -51,7 +51,7 @@ Bitlock turns [Ableton Move](https://www.ableton.com/move/) into a step sequence
 </tr>
 </table>
 
-**Also there:** takes, audio loops, recording into the arranger, a clip editor for loops of up to 256 steps, swing, tap tempo, count-in, quantize, step mute, pad pressure, and undo.
+**Also there:** takes, audio loops, recording into the arranger, a clip editor for loops of up to 256 steps, swing, tap tempo, count-in, quantize, step mute, pad pressure, and undo. Bitlock also speaks through Schwung's screen reader.
 
 The [manual](https://reuteste.github.io/schwung-bitlock/manual/) explains all of it, with a searchable list of every button combination.
 

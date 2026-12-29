@@ -19,7 +19,8 @@ node test/slices.test.mjs > "$OUT/8.txt" 2>&1 & i=$!
 node test/chords.test.mjs > "$OUT/9.txt" 2>&1 & j=$!
 node test/shapes.test.mjs > "$OUT/10.txt" 2>&1 & k=$!
 node test/medium.test.mjs > "$OUT/11.txt" 2>&1 & l=$!
-bad=0; for p in $a $b $c $d $e $g $h $i $j $k $l; do wait $p || bad=1; done
-cat "$OUT"/[1-9].txt "$OUT"/1[01].txt
+node test/speech.test.mjs > "$OUT/12.txt" 2>&1 & o=$!
+bad=0; for p in $a $b $c $d $e $g $h $i $j $k $l $o; do wait $p || bad=1; done
+cat "$OUT"/[1-9].txt "$OUT"/1[0-2].txt
 [ $bad = 0 ] || { echo "FAILED"; exit 1; }
 echo "all passed"
