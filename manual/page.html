@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bitlock manual</title>
+<meta name="claude:search" content="User manual for Bitlock, a step sequencer that lets Ableton Move play and edit clips in Bitwig Studio, in the style of Elektron machines. Covers installing, a quick start, steps, parameter locks, pad modes and chords, patterns, devices, recording, mixer and every button combination, with pictures of the real screens and pad lights. Has a searchable list of all controls. Also: handbook, guide, reference, shortcuts.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#151515);--ink:light-dark(#161616,#efece4);--soft:light-dark(#5a5a57,#a9a69d);--line:light-dark(#dcdad4,#35342f);--fill:light-dark(#f3f1eb,#22211e);--link:light-dark(#0b5fae,#6cc0ff);--lock:light-dark(#ffd92e,#f0c81c);--body:#1b1b1b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+header,nav,section[id],footer{padding-inline:max(5vw,16px)}
+.in{max-width:1180px;margin-inline:auto}
+h1,h2{font-stretch:118%;font-weight:750;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(36px,5.4vw,52px)}h2{font-size:clamp(29px,3.8vw,40px);margin-bottom:.55em}
+h3{font-size:20px;line-height:1.25;margin:2.1em 0 .5em}
+p,ul,ol{max-width:66ch;margin:0 0 1em}li{margin-bottom:.35em}ul,ol{padding-inline-start:1.3em}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+samp{font:600 .86em/1.2 Archivo,Arial,sans-serif;font-stretch:88%;letter-spacing:.02em;background:var(--fill);border-radius:3px;padding:.1em .35em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+header{background:var(--lock);color:#161616;padding-block:clamp(28px,4.5vw,60px) clamp(24px,3.5vw,44px)}
+header .in{display:grid;gap:clamp(20px,3vw,34px)}
+header .top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:10px 40px;align-items:end}
+header p{margin:0;font-size:17px}
+.move{display:block;width:100%;height:auto}
+.key{display:flex;flex-wrap:wrap;gap:6px 24px;margin:0;padding:0;list-style:none;max-width:none}.key li{margin:0;display:flex;gap:8px;align-items:center}
+.key b.n{flex:none;width:24px;height:24px;border-radius:50%;background:#161616;color:#fff;font-size:13px;display:grid;place-items:center}
+nav{border-bottom:1px solid var(--line);background:var(--bg)}
+nav .in{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;padding:13px 0;color:var(--ink);text-decoration:none;font-size:15px}nav a:hover{text-decoration:underline}
+section[id]{padding-block:clamp(38px,5.5vw,76px) clamp(14px,2vw,26px)}
+section[id]+section[id]{border-top:1px solid var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:18px clamp(24px,4vw,56px);align-items:start;margin-bottom:26px}
+.two>:first-child>h3:first-child{margin-top:0}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:26px 30px;margin:0 0 26px}
+.three h3{margin-top:0}.three .oled{margin-bottom:12px}
+.oled{display:block;width:100%;max-width:400px;height:auto;aspect-ratio:2;background:#000;border:8px solid #000;border-radius:7px;image-rendering:pixelated}
+.stackd{display:grid;gap:14px}
+figure{margin:0}figcaption,.small{font-size:14px;line-height:1.45;color:var(--soft);margin-top:8px}
+.pads>div{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(3px,.6vw,6px);background:var(--body);border-radius:8px;padding:clamp(7px,1.2vw,14px)}
+.pads.side>div{grid-template-columns:repeat(8,minmax(0,1fr)) clamp(52px,7vw,74px)}
+.pads i{white-space:nowrap;aspect-ratio:1.42;border-radius:3px;display:grid;place-items:center;text-align:center;font:650 13px/1 Archivo,Arial,sans-serif;font-stretch:78%}
+.pads em{font:500 13px/1.1 Archivo,Arial,sans-serif;font-stretch:84%;color:#cfccc4;align-self:center;padding-inline-start:4px}
+table{border-collapse:collapse;width:100%;margin:0 0 24px}
+th,td{text-align:start;vertical-align:top;padding:9px 18px 9px 0;border-bottom:1px solid var(--line)}
+th{font-size:14px;font-weight:500;color:var(--soft)}.do td:first-child{width:36%}
+.knobs{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 14px;font-size:15px}.knobs dt{font-weight:700;font-stretch:88%}.knobs dd{margin:0}
+.steps{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:clamp(3px,1vw,12px);background:var(--body);border-radius:8px;padding:clamp(9px,1.6vw,18px);max-width:760px}
+.steps i{aspect-ratio:1;border-radius:50%}
+.lights{display:flex;flex-wrap:wrap;gap:6px 22px;list-style:none;padding:0;margin:12px 0 26px;max-width:none;font-size:15px}.lights li{display:flex;gap:8px;align-items:center;margin:0}
+.lights i{flex:none;width:15px;height:15px;border-radius:50%;border:1px solid light-dark(#0005,#fff5)}
+.fn{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;list-style:none;padding:0;margin:0 0 26px;max-width:none}
+.fn li{margin:0;background:var(--fill);border-radius:7px;padding:10px 11px;min-height:86px;font-size:14px;line-height:1.3}.fn b{display:block;font-size:20px;font-stretch:112%;margin-bottom:5px}.fn .no{color:var(--soft);background:none;box-shadow:inset 0 0 0 1px var(--line)}
+pre{overflow-x:auto;background:var(--fill);border-radius:7px;padding:12px 14px;font-size:14px;line-height:1.5}
+.note{background:var(--lock);color:#161616;border-radius:7px;padding:12px 16px;max-width:none}.note a{color:#161616}
+.first{counter-reset:s;list-style:none;padding:0;max-width:none;display:grid;gap:26px}
+.first>li{counter-increment:s;display:grid;grid-template-columns:54px minmax(0,1fr) minmax(0,330px);gap:8px 22px;align-items:start;margin:0}
+.first>li::before{content:counter(s);font-size:40px;line-height:1;font-weight:750;font-stretch:118%}
+.first h3{margin:0 0 .3em}.first p:last-child{margin:0}
+.find{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:22px}
+.find input{font:inherit;font-size:16px;height:46px;padding:0 14px;width:min(100%,340px);border:2px solid var(--ink);border-radius:7px;background:var(--bg);color:var(--ink)}
+.cols{columns:2;column-gap:clamp(28px,4vw,60px)}
+.ctl h3{margin:0 0 .3em;break-after:avoid}.ctl{margin-bottom:28px}.ctl dl{margin:0}.ctl dl div{break-inside:avoid;border-bottom:1px solid var(--line);padding:8px 0}.ctl dd{margin:0;font-size:15px;color:var(--soft)}.ctl dd b,.ctl dd samp{color:var(--ink)}.ctl dd a{white-space:nowrap}
+[hidden]{display:none!important}
+footer{padding-block:26px 40px;font-size:14px;color:var(--soft);border-top:1px solid var(--line)}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:2}html{scroll-padding-top:70px}}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.first>li{grid-template-columns:40px minmax(0,1fr)}.first>li>:nth-child(2){grid-column:2}.first>li::before{font-size:32px}.cols{columns:1}.fn{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:620px){header .top{grid-template-columns:minmax(0,1fr)}.do thead{display:none}.do tr{display:block;border-bottom:1px solid var(--line);padding:9px 0}.do td,.do td:first-child{display:block;width:auto;border:0;padding:0}.fn{grid-template-columns:repeat(2,minmax(0,1fr))}.fn li{min-height:0}th,td{padding-inline-end:10px}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<div class="top"><div><h1>Bitlock manual</h1></div>
+<p>Bitlock turns Ableton Move into a step sequencer for Bitwig Studio, in the style of Elektron's machines. Every step is a note in a Bitwig launcher clip. Hold a step, turn a knob, and the new value plays on that step only.</p></div>
+{{panel lock | Ableton Move with Bitlock: step 7 is held and knob 1 is turned, the screen shows the filter as this step plays it}}
+<ul class="key"><li><b class="n">1</b> Hold a step</li><li><b class="n">2</b> Turn a knob. The step now has its own value, a lock.</li><li>Version {{version}}, for Bitwig Studio 6.2</li></ul>
+</div></header>
+<nav aria-label="Chapters"><div class="in"><a href="#install">Install</a><a href="#start">Quick start</a><a href="#steps">Steps</a><a href="#locks">Locks</a><a href="#trig">Step settings</a><a href="#pads">Pads</a><a href="#patterns">Tracks, clips</a><a href="#devices">Devices</a><a href="#slices">Slices</a><a href="#recording">Recording</a><a href="#variation">Variation</a><a href="#mixer">Mixer</a><a href="#controls">All controls</a><a href="#messages">Messages</a><a href="#limits">Limits</a></div></nav>
+<main>
+
+<section id="install"><div class="in"><h2>Install</h2>
+<div class="two"><div>
+<p>Bitlock has two halves, one in Bitwig and one on Move. Always install both from the same release.</p>
+<ul><li>Ableton Move with <a href="https://github.com/charlesvestal/schwung">Schwung</a>. Tested with Schwung 1.12.0.</li><li>Bitwig Studio 6.2. Tested with 6.2 Beta 3. Older versions cannot load Bitlock.</li><li>A USB-C cable from Move to the computer.</li><li>The files of <a href="https://github.com/reuteste/schwung-bitlock/releases">the release</a>.</li></ul>
+<h3>In Bitwig</h3>
+<ol><li>Put `Bitlock.bwextension` into the folder Documents, Bitwig Studio, Extensions.</li><li>Connect Move. Bitwig switches the controller on when it finds Move. If it does not, open Settings, Controllers, Add Controller, choose Ableton, Move Bitlock, and set both ports to `Ableton Move Standalone Port`.</li><li>If the list has another controller for Ableton Move, switch it off. Only one of them can use the connection.</li></ol>
+<h3>On Move</h3>
+<ol><li>On the computer, open <a href="http://move.local:7700">move.local:7700</a>. This is Schwung Manager. Sign in with the code that Move shows.</li><li>Open Modules, Install Custom Module, From Tarball. Choose one of the two files below and click Install from File. You can install both.</li><li>Restart Move.</li></ol>
+</div><div class="stackd">{{screen connect/waiting | Bitlock waits for Bitwig on the USB-C cable}}<p class="small">Bitlock is open on Move, and Bitwig is not there yet.</p></div></div>
+<table class="stack"><thead><tr><th></th><th>Bitlock</th><th>Bitlock Standalone</th></tr></thead><tbody>
+<tr><td>File</td><td>bitlock-module.tar.gz</td><td>bitlock-standalone-module.tar.gz</td></tr>
+<tr><td>Move's own software</td><td>Keeps running behind it</td><td>Closes while Bitlock runs, so Move itself makes no sound</td></tr>
+<tr><td>Starts with Move</td><td>No</td><td>Yes, if you choose it</td></tr>
+</tbody></table>
+<h3>Open and leave</h3>
+{{do
+Shift | Hold **Shift**, touch the **volume knob**, click the **jog wheel** | Opens Schwung's Tools menu. Choose Bitlock or Bitlock Standalone. The same combination closes Bitlock at any time, also when nothing else works.
+Back | **Back** | Closes what is open: a list, a page, the menu. With nothing open, Bitlock goes to the background and Move's own software comes to the front. Bitlock Standalone stays.
+Shift | **Shift** + **Back** | Ends Bitlock. Bitlock Standalone asks first: stay, power off, or leave to Schwung. Its power button asks the same.
+}}
+<p>To start Bitlock Standalone with Move, press **Back** while Move shows `Loading` at power-on, and pick Bitlock. Your choice stays until you make another one there.</p>
+</div></section>
+
+<section id="start"><div class="in"><h2>Quick start</h2>
+<ol class="first">
+<li><div><h3>Pick a track</h3><p>Open a Bitwig project that has an instrument track. Press the **track button** beside the pads. Its light turns white. No track yet? Press **Shift** + **Menu**, then the pad with the `+`, and click the **jog wheel**: Bitlock makes an instrument track and opens the browser.</p></div>{{screen new track/instrument | New track: instrument}}</li>
+<li><div><h3>Play, and choose a key</h3><p>Play the pads. **Shift** + **step 9** opens the key page. Turn knob 1 for the key and knob 2 for the scale. The root now has the track's colour, the other notes of the scale are grey.</p></div>{{screen scale/A minor | Key and scale: A minor}}</li>
+<li><div><h3>Set steps</h3><p>Play the note you want, then tap **steps** 1, 4, 7 and 9. The first one makes a clip of one bar. Press **Play**.</p></div>{{screen start steps | A clip with 16 steps and notes on 1, 4, 7 and 9}}</li>
+<li><div><h3>Give one step another note</h3><p>Hold step 7 and play a pad. Play more pads while you hold it, and they add up to a chord.</p></div>{{screen start notes | Step 7 has two notes}}</li>
+<li><div><h3>Lock a knob</h3><p>Turn the **jog wheel** until you see a sound you like to change, such as the filter. Hold step 7 and turn a knob. The step turns yellow and plays with its own value.</p></div>{{screen lock | Step 7 with locks on filter frequency and resonance}}</li>
+<li><div><h3>Leave something to chance</h3><p>Hold step 7 and click the **jog wheel**. This is the step's own page. Turn knob 3, `PROB`, to 35 %. The step now plays about once in three times.</p></div>{{screen start chance | Trig page of step 7 with a chance of 35 percent}}</li>
+<li><div><h3>Make a second pattern</h3><p>Tap **Menu**. Hold **Copy**, tap **step 1**, then **step 2**. Let go of **Copy** and tap **step 2** again. Bitwig changes to the copy, normally at the next bar. Tap **Menu** to go back to the steps and alter it.</p></div>{{screen start patterns | Pattern 1 plays and pattern 2 comes next}}</li>
+</ol>
+</div></section>
+
+<section id="steps"><div class="in"><h2>Steps</h2>
+{{steps playing}}
+<ul class="lights"><li><i style="background:#31adff"></i>Track colour: a note</li><li><i style="background:#ffe03c"></i>Yellow: a note with locks</li><li><i style="background:#fff"></i>White: playing now, or held</li><li><i style="background:#7e1f00"></i>Dim orange: a muted note</li><li><i style="background:#5c5c5c"></i>Grey: empty</li><li><i style="background:#262626"></i>Dark: after the end of the clip</li></ul>
+<p>One step is a sixteenth note, or what you choose in the <a href="#clip">clip editor</a>. On yellow and orange tracks the notes are green, so that yellow always means a lock.</p>
+<div class="two"><div>
+{{do
+Steps | Tap a **step** | Sets a note or clears it. The note is the one you played last on the pads, in the chord modes the last chord. A held step is never cleared when you let go.
+Steps | Hold a **step** and play a **pad** | Gives the step this note. The first pad replaces the note, each further one adds to it. On a drum track the pad adds or removes this drum.
+Steps | Hold several **steps** | Everything you turn or play goes to all of them.
+Arrows | **Left** / **Right** | The 16 steps before or after, up to step 256.
+Copy | Hold **Copy**, tap a **step**, then others | Copies the step with its notes, locks and settings, and pastes it as often as you like.
+Delete | Hold **Delete**, tap a **step** | Clears the step.
+Mute | Hold **Mute**, tap a **step** | Mutes the step, or lets it play again. It keeps its notes, locks and settings. On a drum track only the chosen drum is muted.
+Loop | Hold **Loop**, tap a **step** | Ends the loop of the clip with this step.
+Loop | Hold **Loop**, turn the **jog wheel** | Length in whole bars, with **Shift** in single steps.
+Shift | **Shift** + **step 15** | Doubles the clip with everything in it, up to 256 steps.
+Undo | **Undo** | Takes back the last change in Bitwig. A scene fade, the generator, a shape, a chord or a lock on several steps can take more than one press.
+Shift | **Shift** + **Undo** | Redo.
+Play | **Play** | Starts and stops Bitwig.
+}}
+</div><div class="stackd">{{screen length/40 | Clip length: 40 steps, two bars and eight steps}}<p class="small">While you hold **Loop**: the length, and where the notes are.</p></div></div>
+<h3 id="clip">Clip editor</h3>
+<div class="two"><div>
+{{do
+Shift | **Shift** + **step 2** | Opens the clip editor, and closes it again. The steps still work while it is open.
+}}
+<dl class="knobs"><dt>START</dt><dd>Where the loop begins. The length stays. A play start that was at the same place goes along.</dd><dt>LEN</dt><dd>How long the loop is</dd><dt>PLAY</dt><dd>Where the clip starts to play. Before the loop it is an intro that you hear once.</dd><dt>LOOP</dt><dd>Off: the clip plays once and stops.</dd><dt>PITCH</dt><dd>All notes up or down by half steps, with **Shift** by octaves. Not for drum tracks.</dd><dt>STEP</dt><dd>What one step is on this track: `1/4` to `1/32`, `1/8T` or `1/16T`. The notes stay where they are, only the steps change.</dd></dl>
+<p style="margin-top:18px">The first three knobs go in beats, with **Shift** in single steps. Places read as in Bitwig: `2.3` is the third beat of the second bar.</p>
+</div><div class="stackd">{{screen clip/play start | The clip editor: the loop begins at bar 2, the clip plays from the middle of bar 1}}<p class="small">The loop is the bar on top. The flag is where the clip starts to play.</p></div></div>
+</div></section>
+
+<section id="locks"><div class="in"><h2>Locks</h2>
+<div class="two"><div>
+<p>A lock is a knob's value for one step. It works with every knob on the screen: Bitwig's devices, plug-ins, the track's own volume, pan and sends, and the <a href="#remotes">remotes</a> of the track and the project.</p>
+{{do
+Knobs | Hold a **step**, turn a **knob** | Locks this knob on the step. An empty step gets a note first. The lock is written when the knob rests.
+Knobs | Touch a **knob** | Shows its full name and value. Steps that lock it are yellow, the others grey.
+Knobs | **Shift** + turn a **knob** | Turns in fine steps, also on the settings pages.
+Delete | Hold a **step** and **Delete**, touch a **knob** | Removes this lock from the step.
+Delete | Hold **Delete**, touch a **knob** | Clears this knob's locks in the whole clip.
+}}
+<p>On the screen a locked knob's name stands on white. The picture shows the locked sound, and dots show the normal one. The value of a lock reads as a percentage.</p>
+<h3>When you turn the knob later</h3>
+<p>Normally the locks move along with the knob, because Bitwig stores them as a distance from it. If you want them to stay where they are, as on an Elektron, set `LOCKS` to `STAY` in the <a href="#options">options</a>.</p>
+</div><div class="stackd">{{screen lock | Step 7 is held: frequency and resonance are locked}}<p class="small">Step 7 locks frequency and resonance.</p>{{screen which steps | Filter frequency is touched and shows its value}}<p class="small">A knob is touched, no step is held.</p></div></div>
+</div></section>
+
+<section id="trig"><div class="in"><h2>Step settings</h2>
+<p>Hold a step and click the jog wheel. Each click goes one page on, and the next step you hold opens on the same page.</p>
+{{do
+Jog wheel | Hold a **step**, click the **jog wheel** | Goes round: sound, Trig, Repeat, Expression.
+Jog wheel | Hold a **step**, turn the **jog wheel** | Turns through these pages and all knob pages of the track.
+}}
+<div class="three"><div>{{screen held/trig repeats | Trig page: C2, repeated eight times, only during a fill}}<h3>Trig</h3>
+<dl class="knobs"><dt>VEL</dt><dd>Velocity</dd><dt>LEN</dt><dd>Length, ¼ to 16 steps</dd><dt>PROB</dt><dd>Chance that it plays</dd><dt>COND</dt><dd>Condition, see below</dd><dt>MICRO</dt><dd>Up to half a step early or late</dd><dt>RETRG</dt><dd>Repeats, 2 to 8</dd><dt>CURVE</dt><dd>Above 0 the repeats crowd at the end, below 0 at the start</dd><dt>TRANS</dt><dd>Up to 24 half steps up or down</dd></dl></div>
+<div>{{screen held/repeat passes | Repeat page: a cycle of five passes, the step plays on three of them}}<h3>Repeat</h3>
+<dl class="knobs"><dt>CYCLE</dt><dd>A cycle of 1 to 8 passes of the clip</dd><dt>PASS</dt><dd>On which passes the step plays. The top row of pads switches them on and off.</dd><dt>R.VEL</dt><dd>How loud the repeats end</dd><dt>R.CRV</dt><dd>How the loudness gets there</dd></dl></div>
+<div>{{screen held/expression | Expression page}}<h3>Expression</h3>
+<dl class="knobs"><dt>SPRD</dt><dd>Random spread of the velocity</dd><dt>REL</dt><dd>Release velocity</dd><dt>GAIN</dt><dd>Gain, silent to +18 dB</dd><dt>PAN</dt><dd>Pan of this note</dd><dt>TIMB</dt><dd>Timbre</dd><dt>PRESS</dt><dd>Pressure</dd></dl></div></div>
+<h3>Conditions</h3>
+<table><thead><tr><th>COND</th><th>The step plays</th></tr></thead><tbody>
+<tr><td>`ALWAYS`</td><td>on every pass</td></tr><tr><td>`1ST` `!1ST`</td><td>only on the first pass, or on all but the first</td></tr><tr><td>`PRE` `!PRE`</td><td>if the note before it played, or if it did not</td></tr><tr><td>`KEY` `!KEY`</td><td>the same, for the last note of the same pitch</td></tr><tr><td>`FILL` `!FILL`</td><td>only during a <a href="#variation">fill</a>, or only outside one</td></tr><tr><td>`1:2` to `1:8`</td><td>on one pass of a cycle. `3:4` is the third of every four.</td></tr><tr><td>`CYCLE`</td><td>as set on the Repeat page</td></tr></tbody></table>
+</div></section>
+
+<section id="pads"><div class="in"><h2>Pads</h2>
+<div class="two"><div>
+<p>Each track has a pad mode. It decides what the pads play and what a new step gets. Steps, locks and settings work the same in all of them, except in Trigger.</p>
+{{do
+Shift | **Shift** + **step 8** | Pad mode of this track. `AUTO` takes Drum for a track with a Drum Machine, and Keys for all others.
+Shift | **Shift** + **step 9** | Key and scale of the Bitwig project, and whether the pads have all notes or only those in the key.
+Shift | **Shift** + **step 10** | Fixed velocity for pads and new steps. At `OFF` the pads feel how hard you play, and new steps get 100. Knob 2, `PRESS`, switches the <a href="#pressure">pressure</a> of the pads off.
+Shift | **Shift** + **step 11** | <a href="#arp">Arpeggiator and latch</a> of this track.
+Arrows | **Up** / **Down** | One octave up or down. On a drum track the next 16 drums. In Own only the small keyboard moves.
+}}
+</div><div class="stackd">{{screen pads/build | Pad mode page with Build chosen}}{{screen scale/A minor only | Key and scale with only the notes of A minor on the pads}}</div></div>
+<p>Key and scale are Bitwig's own, for the whole project, with all of its 23 scales. Change them here or in Bitwig, and both show the same. Bitlock 0.10.0 and older kept a key of its own in the project. It is not taken over, so set it once more in such a project.</p>
+<p>All pictures here show a blue track in A minor.</p>
+
+<h3 id="keys">Keys</h3>
+<div class="two"><p>Every pad is a note, and each row is a fourth higher than the one below. With `PADS` on `IN KEY` the notes outside the scale are gone, and each row starts three notes of the scale higher. The pads show in white what you play, and in green what Bitwig plays.</p>{{pads keys | C1 is at the bottom left.}}</div>
+<h3 id="drum">Drum</h3>
+<div class="two"><p>The left 16 pads play the drums. The pad you hit last is chosen: the steps show only its notes, and the knobs show its devices. Coloured pads have notes in the clip.</p>{{pads drum | Pad 3 is chosen. Pads 1, 2, 3 and 8 have notes.}}</div>
+<h3 id="chord">Chord</h3>
+<div class="two"><div><p>One pad plays one chord in the key. The columns are the notes of the scale, the eighth is the first one an octave higher. The rows choose the kind of chord. With a scale of fewer than seven notes, the chords come from major or minor if one of them fits.</p><p>The chord you played last goes on the next step you set. Hold a step and play a pad to give the step exactly this chord. Its locks and settings stay.</p></div>{{pads chord | Root pads have the track's colour. The last chord is brighter.}}</div>
+<h3 id="build">Build</h3>
+<div class="two"><div><p>The two lower rows play a chord on each note of the scale. The switches above decide what is in these chords, for all of them at once.</p>
+<ul><li>**3RD to SUS4** put notes in or take them out. 3RD, SUS2 and SUS4 replace each other.</li><li>**INV−** and **INV+** turn the chord down or up. **OPEN** lifts every second note by an octave. **BASS** adds the root an octave below.</li><li>**SET 1 to 4** call up four stored sets of switches. At first they are triad, 7th, 9th and sus4.</li></ul>
+{{do
+Pads | Build: tap a **switch** | It stays on or off. A chord you hold changes while it sounds.
+Pads | Build: play a chord, hold a **switch** | The switch counts only until you let go of it.
+Pads | Build and Own: hold a **step**, play a chord, then use the upper pads | The step gets the chord and follows each change.
+Copy | Build: hold **Copy**, press **SET 1** to **4** | Stores the switches in this set, for the whole project.
+}}</div><div class="stackd">{{pads build | 3RD, 5TH and 7TH are on, which is also set 2.}}{{screen build switch | A minor ninth with its five notes on a keyboard}}<p class="small">The chord shows while you touch one of the upper pads, and for a second after.</p></div></div>
+<h3 id="own">Own</h3>
+<div class="two"><div><p>Sixteen places per track for chords of any notes, up to eight in each. The two lower rows play them.</p>
+<ol><li>Press one of the lower pads. An empty one waits for notes.</li><li>Press keys on the small keyboard above. Each key puts its note into this chord, or takes it out. You hear the whole chord.</li><li>**Up** and **Down** move the keyboard to other octaves. The chords stay as they are.</li></ol>
+<p>If you change a chord while you hold a step, the chord on its pad changes too. Other steps that have it stay as they were.</p></div><div class="stackd">{{pads own | Seven chords are stored. Orange keys are in the chord on pad 1.}}{{screen own key | A minor add 9 on pad 1 with the names of its notes}}</div></div>
+<h3 id="trigger">Trigger</h3>
+<p>Here the steps are a rhythm that is in no clip. The pads you hold play their notes in this rhythm. With no pad held, nothing plays.</p>
+<ol><li>Tap **steps** to set the rhythm. They are orange.</li><li>Hold one or more **pads**. While Bitwig stands still, the rhythm starts with your first pad. While it plays, the rhythm runs along with it.</li><li>Press **Record** while Bitwig plays, to write what you hear into the clip.</li></ol>
+<p>**Loop** sets the length of the rhythm, **Delete** + **step** clears a step, and the <a href="#generator">generator</a> makes a rhythm for you. Every track keeps one rhythm. Steps cannot be held for locks in this mode. Change to another pad mode to see the clip again.</p>
+{{panel trigger | Trigger mode on Move: five orange steps, and three pads held}}
+<p class="small">The rhythm is on the steps, and three pads are held. The pads are drums on a drum track, and keys on any other.</p>
+<h3 id="arp">Arpeggiator and latch</h3>
+<div class="two"><div><p>The arpeggiator plays the notes you hold one after the other, in time with Bitwig. Latch lets them sound on after you let go. Both work in every pad mode but Trigger, also while Bitwig stands still, and each track has its own settings.</p>
+{{do
+Shift | **Shift** + **step 11** | Opens the arpeggiator, and closes it again.
+Jog wheel | In the arpeggiator, click the **jog wheel** | Ends the notes that latch holds. **Play** ends them too, when it stops Bitwig.
+}}
+<dl class="knobs"><dt>ARP</dt><dd>`OFF`, or one of 17 patterns. `ALL` repeats all notes together, `FLOW` keeps the order you played them in. The picture shows the notes as they come.</dd><dt>RATE</dt><dd>`1/4` to `1/32`. `T` is a triplet.</dd><dt>OCT</dt><dd>Repeats the notes higher, over 1 to 5 octaves</dd><dt>GATE</dt><dd>How long each note is</dd><dt>LATCH</dt><dd>`CHORD`: the notes sound until you play others. `TOGGLE`: a pad switches its note on, and the next time off.</dd><dt>HUMAN</dt><dd>Loose timing and velocity</dd><dt>PR&gt;VEL</dt><dd>How hard you press decides how loud the notes are, even while you hold them.</dd></dl>
+<p style="margin-top:18px">Press **Record** while the clip plays, and Bitwig records the arpeggio itself, with every note where it sounds.</p></div>
+<div class="stackd">{{screen arp/up, two octaves, toggle | The arpeggiator goes up through two octaves, latch is on toggle}}</div></div>
+<h3 id="pressure">Pressure</h3>
+<p>Press a pad harder while its note sounds. The pressure goes to Bitwig for each note, and does whatever the instrument makes of it. In Bitwig's own instruments, add the modulator Expressions and connect its Pressure to a knob. While you record, each step keeps one value, the same as `PRESS` on its <a href="#trig">Expression page</a>.</p>
+</div></section>
+
+<section id="patterns"><div class="in"><h2>Tracks, clips and patterns</h2>
+<p>There are two screens, one for tracks and one for clips. Tap the button, and the screen stays open until you tap it again. Hold the button, and it is open until you let go.</p>
+<h3 id="tracks">Tracks</h3>
+<div class="two"><div>
+{{do
+Track buttons | **Track button** | Selects one of four tracks.
+Track buttons | **Shift** + **track button** | Brings another four tracks to the buttons.
+Menu | **Shift** + **Menu** | Opens the tracks: a list on the screen, and the same tracks on the 32 pads.
+Pads | In the tracks, press a **pad** | Selects this track. The list stays open.
+Jog wheel | In the tracks, turn and click the **jog wheel** | Chooses a track in the list, selects it and closes the list.
+Arrows | In the tracks, **Up** / **Down** | Eight tracks on.
+Arrows | In the tracks, **Left** / **Right** | Another 32 tracks.
+Pads | In the tracks, press the **pad** with the `+` | New track. Turn the **jog wheel** for instrument, audio or effect, click to make it. An instrument track opens the browser. On an audio track the steps record <a href="#loops">loops</a>.
+Mute | Hold **Mute**, press a **track button** or a **pad** in the tracks | Mutes the track, or brings it back. While you hold **Mute**, muted tracks are red.
+}}
+<h3 id="groups">Groups</h3>
+<p>Bitwig's group tracks are in the list too, with an arrow, and their tracks stand a little further in. A folded group is folded in Bitwig as well. Its tracks are then left out everywhere on Move: on the pads, the track buttons, the clips and the mixer. They play on as before.</p>
+{{do
+Jog wheel | In the tracks, choose a group and click the **jog wheel** | Folds the group, or opens it.
+Pads | In the tracks, press the **pad** of a selected group | The same.
+}}
+</div><div class="stackd">{{screen tracks/on a group | The list of tracks: Drums is an open group with two tracks in it}}{{pads tracks | Track 4 is selected, 6 is muted, + makes a new one.}}</div></div>
+<h3 id="clips">Clips and patterns</h3>
+<div class="two"><div>
+<p>Each row of pads is one track, beside its track button, with eight clips from left to right. So each track can play a clip of its own. A pattern is a scene in Bitwig: the clips of all tracks in one column. Patterns are on the 16 steps. Move shows the first 16 of them.</p>
+{{do
+Menu | **Menu** | Opens the clips of four tracks, and closes them again.
+Pads | In the clips, press a **pad** | Plays this clip, at Bitwig's launch time, and shows its steps. The other tracks go on as they are. A clip that plays is stopped. An empty place is only chosen, and your next step makes a clip there.
+Steps | In the clips, tap a **step** | Plays the whole pattern on all tracks. With Bitwig stopped it is only chosen, and **Play** starts it.
+Jog wheel | In the clips, turn the **jog wheel** | The next four tracks. **Up** and **Down** do the same.
+Arrows | In the clips, **Left** / **Right** | Clips 1–8 or 9–16.
+Copy | In the clips, hold **Copy**, press a **pad**, then another | Copies this clip, also to another track. What was there is replaced.
+Copy | In the clips, hold **Copy**, tap a **step**, then another | Copies the whole pattern, with the clips of all tracks.
+Delete | In the clips, hold **Delete**, press a **pad** | Deletes this clip.
+Delete | In the clips, hold **Delete**, tap a **step** | Deletes the clips of all tracks in this pattern.
+Mute | In the clips, hold **Mute**, press a **pad** | Mutes the track of this row.
+}}
+<p>The row of a group stands for all clips in it: play, stop, copy and delete do it with all of them at once. Copies of a group's clips stay in its own row.</p>
+<p>When you open or change to another project, Bitlock shows the clip that **Play** goes on with there. Without one it picks a pattern that has a clip.</p>
+</div><div class="stackd">{{pads clips | Track 2 plays its clip 2, the others their clip 3. Clip 6 comes next on three of them.}}{{steps clips}}<p class="small">The steps are the patterns meanwhile.</p>{{screen clips/playing | Four tracks with their clips on the screen}}<p class="small">The same four rows on the screen. Arrow: plays. Two bars: stops soon, or waits to be recorded. Dot: is recorded.</p></div></div>
+</div></section>
+
+<section id="devices"><div class="in"><h2>Devices</h2>
+<div class="two"><div>
+<p>The eight knobs show the Remote Controls pages of the track's devices, one page after the other. Then comes the track itself, with volume, pan and sends, then the <a href="#remotes">remotes</a> of the track and the project, and last the page <a href="#clicked">`CLICKED`</a>. Plug-ins work too, if they have Remote Controls pages in Bitwig.</p>
+{{do
+Jog wheel | Turn the **jog wheel** | Next or previous page, on through all devices.
+Mute | On a device's page, **Mute** + click | Switches the device off or on. `OFF` stands in the corner while it is off.
+Jog wheel | Click the **jog wheel** | Opens the list of devices. Turn to choose, click to go to its knobs.
+Arrows | In the list, **Right** / **Left** | Into a container, such as a drum pad, a layer or an FX slot, and out again.
+Jog wheel | In the list, click `ADD DEVICE` | Opens the browser and puts the new device at the end.
+Shift | In the list, **Shift** + click | Replaces the device from the browser.
+Shift | In the list, **Shift** + **Left** | Adds a device before this one, such as a MIDI effect before an instrument.
+Shift | In the list, hold **Shift**, turn the **jog wheel** | Carries the device along the chain. It moves when you let go of **Shift**. **Back** before that leaves it where it was.
+Copy | In the list, **Copy** + click | Doubles the device, with its settings. The copy comes right behind it.
+Mute | In the list, **Mute** + click | Switches the device off or on. In a container it mutes the layer or the drum pad.
+Delete | In the list, **Delete** + click | Removes the device. **Undo** brings it back.
+}}
+<h3>Browser</h3>
+{{do
+Jog wheel | In the browser, turn the **jog wheel** | Chooses. With **Shift** ten at a time. Click loads, **Back** cancels.
+Arrows | In the browser, **Left** / **Right** | Devices, plug-ins, presets, samples and so on.
+Knobs | In the browser, turn **knobs 1–7** | Filters: category, creator, tag, location, device, file type, collection. Touch one to see them all.
+Delete | In the browser, hold **Delete**, touch a **knob** | Sets this filter back to all.
+Menu | In the browser, **Menu** | Search by name. The pads are letters and **steps 1** to **10** the digits 1 to 9 and 0. Again, or the **jog wheel**, goes to the results.
+Delete | In the search, **Delete**, or **Shift** + **Delete** | Takes away the last letter, or all of them.
+}}
+<p>Bitwig finds only what a word begins with: `REV` finds Reverb, `VERB` does not.</p>
+{{pads search | The letters of the search. Vowels are white, the red pads delete.}}
+<h3 id="remotes">Remotes of the track and the project</h3>
+<p>Bitwig can keep knobs of different devices together on pages of their own: track remotes for one track, project remotes for the whole project. Make these pages in Bitwig, in the panels to the left of the first device. On Move they come after the page of the track. The project's pages are the same on every track.</p>
+<p>They turn, lock, record and go into sound scenes like all other knobs. A lock is heard only if the knob's device is on the same track as the step, as Bitwig sends a note's locks nowhere else. If you lock a project remote for the first time, Move says so: `ONLY ON THIS TRACK`.</p>
+<h3 id="clicked">Any knob in Bitwig</h3>
+<p>Click a knob in Bitwig with the mouse, and it is on the page `CLICKED`, the last one of every track. This works for any knob of any device, also for those on no Remote Controls page. In a plug-in's own window it works if the plug-in tells Bitwig about the knob.</p>
+{{do
+Knobs | On `CLICKED`, turn a **knob** | Turns it and keeps it on this page. The next one you click in Bitwig comes beside it, up to eight.
+Knobs | On `CLICKED`, hold a **step**, turn a **knob** | Locks it, if the knob belongs to this track.
+Delete | On `CLICKED`, hold **Delete**, touch a **knob** | Lets it go again. If it has locks in this clip, the first touch clears those.
+}}
+<p>On the page of Bitwig's Tuner the screen shows the note you play, and how far it is off.</p>
+</div><div class="stackd">{{screen inside/six | Inside a drum machine: a list of its pads}}<p class="small">Inside a Drum Machine.</p>{{screen browser/presets | The browser with presets and two filters}}{{screen browser/filter | The seven filters of the browser}}{{screen search/rev | Search: rev finds four devices}}{{screen devices/track remotes | The list of devices: after the devices the track, its remotes, those of the project, and the clicked knobs}}<p class="small">After the devices: the track, its remotes, the project's, and clicked knobs.</p>{{screen devices/carried by one | The list of devices, one is carried along the chain}}<p class="small">A device is carried one place further.</p>{{screen clicked/two kept, one follows | Three knobs clicked in Bitwig}}<p class="small">Two knobs are kept, the third is the one clicked last.</p>{{screen tuner/flat | The tuner shows an E that is 18 cents flat}}</div></div>
+</div></section>
+
+<section id="slices"><div class="in"><h2>Slices</h2>
+<div class="two"><div>
+<p>With a sliced Sampler, every step can play its own slice. The page `SLICE` comes after the Sampler's own pages.</p>
+<h3>Set up once</h3>
+<ol><li>In Bitwig, slice the sample in the Sampler and set Use to Select.</li><li>On Move, turn to the page `SLICE` and set knob 8, `COUNT`, to the number of slices. Bitwig does not tell it, so count them there if you slice at onsets.</li></ol>
+{{do
+Knobs | On `SLICE`, hold a **step**, turn **knob 1** | Goes from slice to slice.
+Pads | On `SLICE`, hold a **step**, press a **pad** | Picks a slice. Slice 1 is at the bottom left. White is this step's, coloured ones are used by other steps.
+Arrows | On `SLICE`, hold a **step**, **Up** / **Down** | Slices 33 to 64, and 1 to 32.
+}}
+<p>The other knobs are pitch, start, speed, attack, release and gain. They can be locked like any knob. If you change the slicing in Bitwig, set `COUNT` again.</p>
+</div><div class="stackd">{{screen slice/16 | The slice page: a bar for each step, as high as its slice stands in the sample}}<p class="small">Each step with its slice. The higher the bar, the later in the sample.</p>{{screen slice/16 held | Step 8 is held and plays slice 8 of 16}}</div></div>
+</div></section>
+
+<section id="recording"><div class="in"><h2>Recording</h2>
+<div class="two"><div>
+{{do
+Record | **Record** | Recording on or off. While Bitwig plays, your pads become steps, and knobs you turn become locks on the steps that have notes. The knob itself keeps its value.
+Shift | **Shift** + **step 3** | How to record, see below.
+Shift | **Shift** + **step 14** | The takes of this track. Turn to choose, click to play. Only this track changes.
+Delete | In the takes, **Delete** + click | Deletes the take. The one you are in cannot be deleted.
+Shift | **Shift** + **step 16** | Quantize the clip. Knob 1 is the grid, knob 2 the amount, and a click does it. Knobs 3 and 4 set how this clip starts, see below.
+}}
+<h3>The recording page</h3>
+<dl class="knobs"><dt>QUANT</dt><dd>`1/16` puts notes exactly on the steps. `OFF` keeps your timing.</dd><dt>OLD</dt><dd>`KEEP` adds to what is there. `ERASE` removes the old notes during one loop, starting with your first note. On a drum track only those of the drums you play.</dd><dt>TAKES</dt><dd>`ON` copies the clip to the track's next free pattern each time you press **Record**, and records there. What you had stays.</dd></dl>
+<h3>How a clip starts</h3>
+<p>These two are on the quantize page, for the clip you see. `AUTO` is what the project does.</p>
+<dl class="knobs"><dt>START</dt><dd>What it waits for: `1` is the next bar, `4` the next four bars, `1/4` the next beat. `OFF` starts at once.</dd><dt>FROM</dt><dd>`START`: from its beginning. `LEGATO`: from where the clip before it was, else from its beginning. `SYNC`: from where the project is. `L/SYNC`: as `LEGATO`, else as `SYNC`.</dd></dl>
+<h3 id="arranger">Into the arranger</h3>
+<p>Play your clips, and Bitwig writes them along its timeline.</p>
+{{do
+Record | **Shift** + **Record** | Records into Bitwig's arranger, from the play marker or from where Bitwig is. The same again, or **Play**, ends it. **Record** blinks red and white meanwhile.
+Play | **Shift** + **Play** | All tracks play the arranger again. After a recording they stay with their clips until you press this.
+}}
+<ul><li>All clips that play are recorded, with their locks and every change you make: other clips, steps, locks.</li><li>What you play on the pads goes into the clip that plays, and from there into the arranger. Without a clip it goes there alone.</li><li>Knobs you turn become automation. With **Record** on as well, they become locks.</li><li>If a count-in is set in Bitwig, Move counts down the beats.</li></ul>
+<p>What is already in the arranger at this place is replaced. Clips in the arranger can only be edited in Bitwig.</p>
+<h3 id="loops">Audio loops</h3>
+<p>On an audio track the 16 steps are its first 16 clips. Give the track an input in Bitwig first. Bitlock arms the track by itself. Everything happens at the next bar, or as `LAUNCH` on the tempo page says. If Bitwig stands still, it starts, and the loop begins with the first full bar.</p>
+{{do
+Steps | On an audio track, tap an empty **step** | Records a loop there. Tap it again to end it: it plays on at once. Before it has begun, the second tap cancels it.
+Steps | On an audio track, tap a **step** with a loop | Plays it, or stops it.
+Record | On an audio track, **Record** | Records into the chosen pattern, or the first free one. Again ends the loop.
+Delete | On an audio track, hold **Delete**, tap a **step** | Deletes the loop. **Undo** brings it back.
+Shift | **Shift** + **step 12** | Length of the loops, what comes after, and the count-in.
+}}
+<p>Red: recording, blinking red: about to. Green: playing, blinking green: about to. The track's colour: a loop that rests.</p>
+<dl class="knobs"><dt>LEN</dt><dd>`BY HAND`, or 1 to 16 bars. Then the loop ends by itself.</dd><dt>THEN</dt><dd>What Bitwig does after a loop of fixed length: `PLAY` it, record the `NEXT` free one, up to the last scene in Bitwig, `STOP`, go `BACK` to the clip before, play a `RANDOM` one, or `ARRANG`: go back to the arranger.</dd><dt>COUNT</dt><dd>Bars of count-in when Bitwig starts, `OFF` to 4</dd></dl>
+</div><div class="stackd">{{screen record/free erase takes | The recording page: quantize off, erase old notes, new takes on}}{{screen takes/playing | Takes: pattern 3 is played now}}{{screen count-in/8 | Count-in: eight beats until the arranger records}}<p class="small">The count-in before the arranger records.</p>{{screen loop/four bars, then the next | Loops of four bars, then the next one is recorded}}</div></div>
+</div></section>
+
+<section id="variation"><div class="in"><h2>Variation</h2>
+<h3>Fill</h3>
+<p>Steps with the condition `FILL` play only during a fill, those with `!FILL` only outside one.</p>
+{{do
+Capture | Hold **Capture** | Fill as long as you hold it.
+Shift | **Shift** + **Capture**, or **Shift** + **step 13** | Fill stays on until you do it again.
+}}
+<h3 id="scenes">Sound scenes</h3>
+<div class="two"><div><p>Two sets of knob values per track, A and B, with a fade between them on the volume knob. A knob that is in neither stays free.</p>
+{{do
+Sample | Hold **Sample**, turn a **knob** | Sets this knob in scene A or B, whichever is nearer.
+Volume knob | Turn the **volume knob** | Fades between A and B on the selected track.
+Sample | Hold **Sample**, press **Left** / **Right** | Jumps to A or to B.
+Delete | Hold **Sample** and **Delete**, touch a **knob** | Takes the knob out of this scene.
+}}
+<p>To begin, hold **Sample** and turn a few knobs for A. Press **Right**, still holding **Sample**, and turn the same knobs for B. Let go and turn the **volume knob**.</p></div>
+<div class="stackd">{{screen scene/fading | A fade between scene A and B on the filter page}}<p class="small">The bar at the top shows where the fade stands. Dots show the other scene.</p></div></div>
+<h3 id="generator">Generator</h3>
+<div class="two"><div>
+{{do
+Shift | **Shift** + click the **jog wheel** | Opens the generator, and closes it again.
+Jog wheel | In the generator, click the **jog wheel** | Writes the pattern into the clip.
+}}
+<p>The step lights show the pattern before you write it. Steps that already have a note keep it, new ones get the note or chord you played last, and all others are cleared. On a drum track only the chosen drum changes. In a clip of more than 64 steps, the generator and the shapes work on the 64 you see.</p>
+<dl class="knobs"><dt>HITS</dt><dd>How many notes</dd><dt>STEPS</dt><dd>In how many steps. Then it begins again.</dd><dt>SHIFT</dt><dd>Moves the pattern to the right</dd><dt>MODE</dt><dd>`EUCLID` spreads the notes evenly, `RANDOM` throws them. With `RANDOM`, turn `SHIFT` for another throw.</dd><dt>VEL</dt><dd>Random velocity around 100</dd><dt>LOCK</dt><dd>One knob of the page you came from gets random locks</dd><dt>DEPTH</dt><dd>How far these locks go</dd></dl></div>
+<div class="stackd">{{screen tools/spread and locks | The generator: nine notes in sixteen steps, with random velocity and locks on knob 2}}</div></div>
+<h3 id="shapes">Shapes</h3>
+<div class="two"><div><p>A wave, a ramp or random values across the clip, written as locks of one knob. Touch the knob first, then open the page.</p>
+{{do
+Shift | **Shift** + **step 4** | Opens the shapes for the knob you touched last, and closes them again.
+Jog wheel | In the shapes, click the **jog wheel** | Writes the shape. Every note gets its lock, empty steps stay empty.
+Delete | In the shapes, **Delete** + click | Clears all locks of this knob, also those you made by hand. **Undo** takes back only one lock per press.
+}}
+<p>The picture shows the whole clip. Bars are your notes, and the long dotted line is where the knob stands. Yellow step lights have a lock of this knob. The page stays open, so you can turn, click and listen until it fits. A note has one value from its start to its end.</p>
+<dl class="knobs"><dt>SHAPE</dt><dd>`SINE`, `TRI`, `RISE`, `FALL`, `SQUARE` or `RANDOM`</dd><dt>LEN</dt><dd>After how many steps it begins again. `CLIP` is once over the whole clip.</dd><dt>SHIFT</dt><dd>Moves it to the right. With `RANDOM`, another throw.</dd><dt>CURVE</dt><dd>Bends it down or up. With `SQUARE`, how much of it is high.</dd><dt>OLD</dt><dd>`KEEP` leaves locks that were already there, `REPLACE` writes over them. What the last shape wrote is always written anew.</dd><dt>KNOB</dt><dd>Another knob of the same page</dd><dt>DEPTH</dt><dd>How far it goes. Below 0 it is upside down.</dd><dt>SIDES</dt><dd>`BOTH` goes above and below the knob, `ONE` only away from it to one side.</dd></dl></div>
+<div class="stackd">{{screen shape/sine on every step | A sine over sixteen notes, above and below the knob}}{{screen shape/fall every four steps | Fall, every four steps, to one side of the knob}}<p class="small">On the slice page of a Sampler, `RISE` with one side and a depth of 100 % goes from the first slice to the last. With fewer notes than slices, it leaves some out.</p></div></div>
+<h3 id="options">Options</h3>
+<div class="two"><div><p>Open the generator and turn the **jog wheel** to the right. All settings are saved in the Bitwig project.</p>
+<dl class="knobs"><dt>LOCKS</dt><dd>`MOVE`: locks move along when you turn their knob. `STAY`: they keep their value. This covers knobs turned on Move, in the clip you see.</dd><dt>REC</dt><dd>`GRID` or `FREE`, the same as `QUANT` on the recording page</dd><dt>MOTION</dt><dd>Pictures and knobs follow the sound while Bitwig plays</dd><dt>LEVELS</dt><dd>Level meters in the mixer and on the track's page</dd></dl></div>
+<div class="stackd">{{screen tools/options | The four options}}</div></div>
+</div></section>
+
+<section id="mixer"><div class="in"><h2>Mixer and tempo</h2>
+<div class="two"><div>
+{{do
+Shift | **Shift** + **step 1** | Mixer. It stays open until you press this again, or **Back**.
+Knobs | In the mixer, turn a **knob** | Volume, pan or send, one track for each knob.
+Jog wheel | In the mixer, turn the **jog wheel** | Volume, pan, each send, the crossfader, and the stems.
+Arrows | In the mixer, **Left** / **Right** | Another eight tracks, up to the 64th. Those of folded groups are left out. The last page has the effect tracks, `F1` to `F7`, and the master, `M`.
+Pads | In the mixer, press a **pad** | One column per track. Rows from the top: select, mute, solo, record arm. Effect tracks and the master cannot be selected.
+Volume knob | On the crossfader's page, turn the **volume knob** | Fades from A to B, with **Shift** in fine steps.
+Pads | On the crossfader's page, press a **pad** | Puts the track on side A (blue), on both (white) or on side B (orange): second, third and fourth row. The knobs do the same.
+Knobs | On the stems' page, turn a **knob** | Volume of a stem. The second row of pads mutes it, the third is solo.
+Shift | **Shift** + **step 5** | Tempo, metronome and its volume. Knob 4, `LAUNCH`, sets what all clips on `AUTO` wait for when they start.
+Jog wheel | On the tempo page, click the **jog wheel** in time | Tap tempo. **Back** closes the page.
+Shift | **Shift** + **step 6** | Metronome on or off at once.
+Shift | **Shift** + **step 7** | Swing. Knob 1 is for this clip. Amount, rate and accent are for the whole project.
+}}
+</div><div class="stackd">{{screen mixer/levels | The mixer with eight faders and their levels}}<p class="small">White number: the selected track. Hollow fader: muted. S: solo. Dot: armed.</p>{{pads mixer | Track 4 is selected and armed, 6 is muted, 2 is on solo.}}{{screen mixer/crossfade | The crossfader with the side of each track}}<p class="small">The side of each track, and the crossfader below.</p>{{screen mixer/stems | Volumes of five stems}}<p class="small">Which stem a track belongs to is set in Bitwig, at Stem in the track's inspector.</p></div></div>
+</div></section>
+
+<section id="controls"><div class="in"><h2>All controls</h2>
+<h3 style="margin-top:0">Shift + step</h3>
+<p>Hold **Shift**: the icons below the steps light up. The same again, or **Back**, closes a page.</p>
+<ol class="fn"><li><b>1</b><a href="#mixer">Mixer</a></li><li><b>2</b><a href="#clip">Clip editor</a></li><li><b>3</b><a href="#recording">Recording</a></li><li><b>4</b><a href="#shapes">Shapes</a></li><li><b>5</b><a href="#mixer">Tempo</a></li><li><b>6</b><a href="#mixer">Metronome on, off</a></li><li><b>7</b><a href="#mixer">Swing</a></li><li><b>8</b><a href="#pads">Pad mode</a></li><li><b>9</b><a href="#pads">Key and scale</a></li><li><b>10</b><a href="#pads">Velocity, pressure</a></li><li><b>11</b><a href="#arp">Arpeggiator, latch</a></li><li><b>12</b><a href="#loops">Audio loops</a></li><li><b>13</b><a href="#variation">Fill on, off</a></li><li><b>14</b><a href="#recording">Takes</a></li><li><b>15</b><a href="#steps">Double the clip</a></li><li><b>16</b><a href="#recording">Quantize</a></li></ol>
+<h3>By button</h3>
+<div class="find"><label for="find">Find</label><input id="find" type="search" placeholder="copy, mute, browser" autocomplete="off"><span id="hits" class="small" role="status" style="margin:0"></span></div>
+<div class="cols" id="list">{{controls}}</div>
+</div></section>
+
+<section id="messages"><div class="in"><h2>Messages</h2>
+<table class="stack"><thead><tr><th>Move says</th><th>What to do</th></tr></thead><tbody>
+<tr><td>`WAITING FOR BITWIG`</td><td>Check the cable, and that the controller Bitlock is on in Bitwig's settings. Switch off any other controller for Ableton Move.</td></tr>
+<tr><td>`BOTH NEED THE SAME BITLOCK VERSION`</td><td>Install both halves from the same release. Then restart Move, as a Bitlock in the background keeps its old version.</td></tr>
+<tr><td>`NOT A NOTE TRACK`</td><td>This needs a track with notes. On an audio track the steps are its <a href="#loops">loops</a>.</td></tr>
+<tr><td>`CLIP ENDS AT 16`</td><td>The step is behind the end of the clip. Hold **Loop** and tap the step to make the clip longer.</td></tr>
+<tr><td>`CLIP NOT PLAYING`</td><td>You are recording, but this track's clip does not run. Press **Menu** and start it.</td></tr>
+<tr><td>`NOT WITH A GROUP`</td><td>The clips of a group can only be copied to another place in the same row. Open the group to copy a single clip to another track.</td></tr>
+<tr><td>`LET GO FIRST`</td><td>You hold a step, and the next 16 steps are among another 64. Let go of the step, then press the arrow.</td></tr>
+<tr><td>`SHIFT+PLAY TO HEAR IT`</td><td>The recording is in the arranger, but the tracks still play their clips. **Shift** + **Play** changes over.</td></tr>
+<tr><td>`NO DEVICE HERE`</td><td>The page belongs to the track, the project or clicked knobs, so there is nothing to switch off. Turn to a page of the device.</td></tr>
+<tr><td>`NO KNOB PAGES`<br>`NO KNOBS, ADD IN BITWIG`</td><td>The device has no Remote Controls page. Make one in Bitwig.</td></tr>
+<tr><td>`EMPTY: FILL IN BITWIG`</td><td>Move cannot put the first device into this slot. Do it in Bitwig, then go on from Move.</td></tr>
+<tr><td>`NO INPUT TO ARM`</td><td>Bitwig arms only tracks that have an input. Most effect tracks and the master have none. Choose one for the track in Bitwig.</td></tr>
+<tr><td>`TRACK HAS NO INPUT`</td><td>The audio track has nothing to record. Choose its input in Bitwig, in the track's inspector.</td></tr>
+<tr><td>`NO FREE PATTERN`</td><td>This track has clips in all 16 patterns, so there is no place for a new take or loop. Delete one.</td></tr>
+<tr><td>`ADD KNOBS IN BITWIG`</td><td>This page of remotes is empty. In Bitwig, click a free place on it, then the knob you want there.</td></tr>
+<tr><td>`ONLY ON THIS TRACK`</td><td>You locked a <a href="#remotes">project remote</a>. The lock is heard if the knob's device is on this track.</td></tr>
+<tr><td>`CLICK A KNOB IN BITWIG`</td><td>The page `CLICKED` is empty until you click a knob with the mouse.</td></tr>
+<tr><td>`NOT IN THIS BITWIG`</td><td>This version of Bitwig does not let Bitlock search. The filters still work.</td></tr>
+<tr><td>`6 DEVICES AT MOST`</td><td>Move shows six devices of a chain, so a copy would not be seen. Do it in Bitwig.</td></tr>
+<tr><td>`HOLD SAMPLE, TURN KNOB`</td><td>There is nothing to fade yet. Set up a <a href="#scenes">sound scene</a> first.</td></tr>
+<tr><td>`SCENES: TRACK LEVEL`<br>`NOT FOR SCENES`</td><td>Knobs of devices inside a container, and those on `CLICKED`, cannot be in a sound scene.</td></tr>
+<tr><td>`PLAY A CHORD FIRST`</td><td>The held step has none of your chords. Play one of the lower pads, then use the upper ones.</td></tr>
+<tr><td>`SET STEPS FIRST`</td><td>Trigger mode has no rhythm yet. Until then the pads just play.</td></tr>
+<tr><td>`9 WRITTEN, 4 KEPT`</td><td>Four notes already had a lock of this knob, and the shape left them alone. Set `OLD` to `REPLACE` to write over them.</td></tr>
+<tr><td>`NOT IN TRIGGER MODE`</td><td>The steps of Trigger mode are a rhythm and hold no locks. Choose another pad mode to write a shape.</td></tr>
+<tr><td>`SET CYCLE FIRST`</td><td>`PASS` needs a cycle of at least two passes. Turn knob 1.</td></tr>
+</tbody></table>
+<h3>If something is wrong</h3>
+<dl class="knobs" style="grid-template-columns:minmax(0,1fr);gap:2px"><dt>The pads light up, but there is no sound</dt><dd style="margin-bottom:14px">Notes go to the selected track in Bitwig. Check that it has an instrument, that it is not muted, and that it is armed. The lowest row in the mixer arms a track.</dd><dt>Move does not react</dt><dd style="margin-bottom:14px">Hold **Shift**, touch the **volume knob** and click the **jog wheel**. Then open Bitlock again.</dd><dt>A track has the wrong pad mode or chords</dt><dd style="margin-bottom:14px">The project may come from Bitlock 0.11 or older, which kept them by the track's place, so two tracks could share them. Set them once more. From then on they stay with the track, also when you move it.</dd></dl>
+</div></section>
+
+<section id="limits"><div class="in"><h2>Limits</h2>
+<ul><li>64 tracks, 16 patterns, and 256 steps per clip. The mixer also has the first seven effect tracks and the master.</li>
+<li>Effect tracks can be made and mixed, but not selected on Move. Group tracks can only be made in Bitwig.</li>
+<li>Six devices per chain, three in a drum pad, with up to 16 pages each. Eight pages of track remotes, eight of project remotes. 126 pages per track. 16 layers per container.</li>
+<li>A lock needs a note on its step, and reaches only devices on its own track. A drum's lock reaches only devices inside its pad.</li>
+<li>Locks inside a container light the steps, and are copied with a step, only while this container is open on Move.</li>
+<li>Sound scenes and the number of slices belong to the device's place in the chain. After adding a device before others, moving or removing one, set them again.</li>
+<li>Bitlock records into the arranger, but cannot show or edit what is there.</li>
+<li>The input of an audio track and the stem of a track can only be chosen in Bitwig.</li></ul>
+</div></section>
+</main>
+<footer><div class="in">Bitlock {{version}}. The screens and lights on this page are drawn by Bitlock itself. Bitlock is not made or supported by Ableton, Bitwig or Elektron.</div></footer>
+<script>
+{
+const box = document.getElementById("find"), hits = document.getElementById("hits"), groups = [...document.querySelectorAll("#list .ctl")];
+const look = () => {
+  const words = box.value.toLowerCase().split(/\s+/).filter(Boolean); let n = 0;
+  for (const g of groups) { const title = g.querySelector("h3").textContent.toLowerCase(); let any = false;
+    for (const d of g.querySelectorAll("dl div")) { const t = title + " " + d.textContent.toLowerCase(), on = words.every((w) => t.includes(w)); d.hidden = !on; if (on) { any = true; n++; } }
+    g.hidden = !any; }
+  hits.textContent = words.length ? (n ? n + " found" : "Nothing found") : "";
+};
+box.addEventListener("input", look);
+}
+</script>
+</body>
+</html>

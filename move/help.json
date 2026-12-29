@@ -1,0 +1,14 @@
+{
+  "title": "Bitlock",
+  "children": [
+    { "title": "Overview", "lines": ["A step sequencer for", "Bitwig Studio 6.2.", "Every step is a note", "in a Bitwig clip.", "", "Needs the Bitlock", "extension in Bitwig", "and a USB-C cable.", "", "Both halves must be", "from one release."] },
+    { "title": "Connect", "lines": ["1. Get the file", "Bitlock.bwextension", "from github.com/", "reuteste/", "schwung-bitlock", "", "2. Put it in your", "Documents folder,", "Bitwig Studio,", "Extensions.", "", "3. Connect Move.", "", "4. In Bitwig, switch", "off other scripts", "for Move."] },
+    { "title": "Steps", "lines": ["Tap: note on, off", "", "Hold + pad: its note", "", "Hold + jog click:", " velocity, chance,", " condition, repeats", "", "Left, Right:", " 16 steps on", "", "Loop + step:", " end of the clip"] },
+    { "title": "Locks", "lines": ["Hold a step and turn", "a knob: only this", "step changes.", "Yellow: has locks", "", "Step + Delete, then", "touch a knob:", " remove the lock", "", "Delete + touch knob:", " clear it in the", " whole clip"] },
+    { "title": "Tracks, Clips", "lines": ["Track button:", " choose a track", "Shift + Menu: tracks", "Menu: clips on pads,", " patterns on steps"] },
+    { "title": "Devices", "lines": ["Jog: next page", "Jog click: devices", "Mute + jog click:", " device on, off"] },
+    { "title": "Shift + Step", "lines": ["1: Mixer", "2: Clip editor", "3: Recording", "4: Shapes", "5: Tempo", "6: Metronome", "7: Swing", "8: Pad mode", "9: Key, scale", "10: Velocity", "11: Arpeggiator", "12: Audio loops", "13: Fill", "14: Takes", "15: Double the clip", "16: Quantize"] },
+    { "title": "Leave", "lines": ["Back: close a page,", " then go to Move", "Shift + Back: end", "", "Always works: Shift", " + touch volume", " + jog click"] },
+    { "title": "Manual", "lines": ["All controls:", "reuteste.github.io/", "schwung-bitlock/", "manual"] }
+  ]
+}
