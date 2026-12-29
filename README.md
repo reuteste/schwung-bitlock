@@ -17,6 +17,10 @@ Bitlock turns [Ableton Move](https://www.ableton.com/move/) into a step sequence
 
 ## Features
 
+<p align="center">
+  <img src="manual/images/demo.gif" width="600" alt="Animation of Bitlock: a step is held and a knob is turned, then trig settings, shapes, slices, sound scenes, the generator, chord pads, clips and patterns">
+</p>
+
 ### Locks
 
 - **Lock any knob you see on Move**: Bitwig devices, plug-ins with Remote Controls pages, volume, pan, sends, and the remotes of the track or the project.
