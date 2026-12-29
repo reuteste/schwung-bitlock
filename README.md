@@ -8,7 +8,7 @@
 
 Bitlock turns [Ableton Move](https://www.ableton.com/move/) into a step sequencer for [Bitwig Studio](https://www.bitwig.com), in the style of Elektron's machines. Every step is a real note in a Bitwig clip. Hold a step, turn a knob, and that step gets its own value. Bitwig plays everything, saves it in your project, and lets you edit it with the mouse as usual.
 
-### [📖 Read the manual](https://reuteste.github.io/schwung-bitlock/manual/) &nbsp;·&nbsp; [⬇️ Download](https://github.com/reuteste/schwung-bitlock/releases/latest) &nbsp;·&nbsp; [🚀 Install](#install) &nbsp;·&nbsp; [🎛️ First beat](#your-first-beat)
+### [📖 Read the manual](https://reuteste.github.io/schwung-bitlock/manual/) &nbsp;·&nbsp; [🖼️ All pictures](https://reuteste.github.io/schwung-bitlock/manual/pictures.html) &nbsp;·&nbsp; [⬇️ Download](https://github.com/reuteste/schwung-bitlock/releases/latest) &nbsp;·&nbsp; [🚀 Install](#install) &nbsp;·&nbsp; [🎛️ First beat](#your-first-beat)
 
 > [!WARNING]
 > **This is vibe coded.** Claude Opus 5.6 on extra high goes brrrrrr. The code, the tests, the manual and this README were all written by the model, so don't assume that a human has read every line.
@@ -57,7 +57,7 @@ Bitlock turns [Ableton Move](https://www.ableton.com/move/) into a step sequence
 
 **Also there:** takes, audio loops, recording into the arranger, a clip editor for loops of up to 256 steps, swing, tap tempo, count-in, quantize, step mute, pad pressure, and undo. And you can hear Bitwig on Move's speaker and headphones.
 
-The [manual](https://reuteste.github.io/schwung-bitlock/manual/) explains all of it, with a searchable list of every button combination.
+The [manual](https://reuteste.github.io/schwung-bitlock/manual/) explains all of it, with a searchable list of every button combination, and [all pictures](https://reuteste.github.io/schwung-bitlock/manual/pictures.html) shows what Move draws for each device.
 
 ## Install
 
