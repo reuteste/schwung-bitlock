@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bitlock: all pictures</title>
+<meta name="description" content="Every picture Bitlock draws on Ableton Move for the devices, modulators and Grid modules of Bitwig Studio.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{style}}
+<style>@media(min-width:900px){nav .in{flex-wrap:wrap;gap:0 22px;padding-block:7px}nav a{padding:6px 0}html{scroll-padding-top:86px}}section[id]{padding-block:clamp(30px,4vw,50px) 12px}</style>
+</head>
+<body>
+<header><div class="in">
+<div class="top"><div><h1>All pictures</h1></div>
+<div><p>What Move shows for {{devices}} devices of Bitwig, and for its modulators, oscillators, filters and waveshapers. {{total}} pictures, all drawn by Bitlock itself. <a href="index.html">Back to the manual</a></p></div></div>
+</div></header>
+<nav aria-label="Groups"><div class="in">{{nav}}</div></nav>
+<main>
+<section id="read"><div class="in"><h2>How to read them</h2>
+<div class="two"><div>
+<ul><li>The picture shows what the eight knobs do together. It follows them while you turn.</li>
+<li>Below it are the names of the knobs: 1 to 4 in the upper row, 5 to 8 in the lower one. The line under a name shows how far the knob is turned. Three dots mean the knob does nothing on this page.</li>
+<li>Hold a step with a <a href="index.html#locks">lock</a>, and the picture shows the locked sound. Dots show the normal one.</li>
+<li>A picture belongs to a knob page as Bitwig made it. A page you mixed yourself usually shows dials.</li></ul>
+<p>Some knobs are turned here, because an equaliser at rest is only a flat line.</p>
+</div><div class="stackd">{{example}}</div></div>
+<div class="find"><label for="find">Find a device or module</label><input id="find" type="search" autocomplete="off" spellcheck="false" placeholder="delay"><span id="hits" role="status"></span></div>
+</div></section>
+{{groups}}
+<section id="dials"><div class="in"><h2>Without a picture</h2>
+<p>{{dials}} show dials, or have no knob page in Bitwig. So do plug-ins, except that a filter or an envelope is drawn if the names of the knobs tell.</p>
+</div></section>
+</main>
+<footer><div class="in">Bitlock {{version}}. Bitlock is not made or supported by Ableton, Bitwig or Elektron.</div></footer>
+<script>
+{
+const box = document.getElementById("find"), hits = document.getElementById("hits"), groups = [...document.querySelectorAll("main>section")].filter((g) => g.querySelector(".shots"));
+const look = () => {
+  const words = box.value.toLowerCase().split(/\s+/).filter(Boolean); let n = 0;
+  for (const g of groups) { const title = g.querySelector("h2").textContent.toLowerCase(); let any = false;
+    for (const f of g.querySelectorAll("figure")) { const t = title + " " + f.textContent.toLowerCase(), on = words.every((w) => t.includes(w)); f.hidden = !on; if (on) { any = true; n++; } }
+    g.hidden = !any; }
+  document.getElementById("dials").hidden = words.length > 0; hits.textContent = words.length ? (n ? n + " found" : "Nothing found") : "";
+};
+box.addEventListener("input", look);
+}
+</script>
+</body>
+</html>

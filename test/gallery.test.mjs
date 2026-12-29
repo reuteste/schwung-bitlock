@@ -1,0 +1,9 @@
+// The page "All pictures" of the manual: is everything on it that has a picture, and was it built since?
+import { readFileSync } from "node:fs"; import { gallery, missing, pagesOf, shown } from "../manual/gallery.mjs"; import { DEVICES, MODULES } from "./stage.mjs";
+let bad = 0; const ok = (c, t, why = "") => { console.log((c ? "ok  " : "FAIL ") + t + (c ? "" : ": " + why)); if (!c) bad++; };
+const groups = await gallery(), items = groups.flatMap((g) => g.items), has = (name, page) => items.some((x) => x.name === name && (!page || !x.pages.length || x.pages.some((p) => p === page || / to /.test(p) || p.startsWith(page))));
+ok(!missing().length, "each device with a picture stands in a group", missing().join());
+const pages = DEVICES.filter((d) => !/Grid$/.test(d.name)).flatMap((d) => pagesOf(d).flatMap((l) => l.pages.map((p) => [d.name, p, shown(d.pages.find((x) => x.page === p))]))), lost = pages.filter(([d, p, module]) => module ? !has(p) : !has(d, p)).map((x) => x.slice(0, 2).join("/")); ok(!lost.length, `and all of their ${pages.length} pages with one`, lost.join());
+const parts = MODULES.filter((m) => !has(m.module)).map((m) => m.module); ok(!parts.length, `each of the ${new Set(MODULES.map((m) => m.module)).size} modules and modulators too`, parts.join());
+ok(items.every((x) => x.px.some(Boolean)) && new Set(groups.map((g) => g.id)).size === groups.length, "no empty picture, no group twice");
+const html = readFileSync(new URL("../manual/pictures.html", import.meta.url), "utf8"), alts = [...html.matchAll(/<figure><img [^>]*alt="([^"]*)"/g)].map((m) => m[1].replace(/&quot;/g, '"').replace(/&amp;/g, "&")).slice(1), now = items.map((x) => [x.name, ...x.pages].join(", ")); ok(alts.join("\n") === now.join("\n"), `manual/pictures.html shows these ${now.length} pictures`, "run node manual/build.mjs"); process.exit(bad ? 1 : 0);

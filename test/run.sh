@@ -21,8 +21,9 @@ node test/shapes.test.mjs > "$OUT/10.txt" 2>&1 & k=$!
 node test/medium.test.mjs > "$OUT/11.txt" 2>&1 & l=$!
 node test/sound.test.mjs > "$OUT/12.txt" 2>&1 & o=$!
 node test/mono.test.mjs > "$OUT/14.txt" 2>&1 & r=$!
+node test/gallery.test.mjs > "$OUT/15.txt" 2>&1 & s=$!
 (cc -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -I../schwung/src/host test/usb-sound.test.c move/standalone/usb-sound.c -o "$OUT/usb-sound" && "$OUT/usb-sound") > "$OUT/13.txt" 2>&1 & q=$!
-bad=0; for p in $a $b $c $d $e $g $h $i $j $k $l $o $q $r; do wait $p || bad=1; done
-cat "$OUT"/[1-9].txt "$OUT"/1[0-4].txt
+bad=0; for p in $a $b $c $d $e $g $h $i $j $k $l $o $q $r $s; do wait $p || bad=1; done
+cat "$OUT"/[1-9].txt "$OUT"/1[0-5].txt
 [ $bad = 0 ] || { echo "FAILED"; exit 1; }
 echo "all passed"

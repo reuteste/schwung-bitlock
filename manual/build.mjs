@@ -1,8 +1,8 @@
-// Writes manual/index.html from manual/page.html. Screens, lights and the picture of Move are drawn by Bitlock's own code (shots.mjs).
+// Writes manual/index.html from manual/page.html, and manual/pictures.html from manual/gallery.html and gallery.mjs. Screens, lights and the picture of Move are drawn by Bitlock's own code (shots.mjs).
 //   {{screen NAME | what it shows}}   {{pads NAME | caption}}   {{panel NAME | what it shows}}   {{steps NAME}}   {{do ... }}   {{controls}}
 // Inside the text **bold** is a control and `X` is a word on the screen. A line in {{do}} is: control it belongs to | what to press | what happens.
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path";
-import { panel } from "../../schwung-movy/scripts/site/panel.mjs"; import { shoot, png } from "./shots.mjs";
+import { panel } from "../../schwung-movy/scripts/site/panel.mjs"; import { shoot, png } from "./shots.mjs"; import { gallery, missing, dialsOnly } from "./gallery.mjs";
 const here = (f) => new URL(f, import.meta.url), { screens, looks } = await shoot(), tmp = mkdtempSync(join(tmpdir(), "manual-")), used = new Set();
 const esc = (t) => t.replace(/&(?!\w+;)/g, "&amp;").replace(/"/g, "&quot;"), rich = (t) => t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, "<samp>$1</samp>"), cut = (t) => t.split("|").map((x) => x.trim());
 const need = (map, n) => { if (!map[n]) throw new Error("no picture called " + n); used.add(n); return map[n]; };
@@ -46,7 +46,15 @@ const make = (_, kind, rest) => {
     const [n, t = ""] = kind === "do" ? [] : cut(rest); if (kind === "do") return table(rest); if (kind === "screen") return screen(n, t); if (kind === "pads") return pads(n, t); if (kind === "panel") return move(n, t); if (kind === "steps") return steps(n);
     if (kind === "controls") return controls(); throw new Error("what is " + kind);
 };
-const version = JSON.parse(readFileSync(here("../move/module.json"))).version, parts = readFileSync(here("page.html"), "utf8").replaceAll("{{version}}", version).split(/(?=<section id=)/);
+/* the second page: every picture there is */
+const groups = await gallery(), total = groups.reduce((a, g) => a + g.items.length, 0), devices = new Set(groups.slice(5).flatMap((g) => g.items.map((x) => x.name))).size; if (missing().length) throw new Error("in no group of gallery.mjs: " + missing().join(", "));
+const small = (x) => `<figure><img class="oled" src="data:image/png;base64,${png(x.px).toString("base64")}" width="256" height="128" alt="${esc([x.name, ...x.pages].join(", "))}"><figcaption><b>${esc(x.name)}</b>${x.pages.length ? " " + esc(x.pages.join(", ")) : ""}</figcaption></figure>`;
+const find = (id, name) => groups.find((g) => g.id === id)?.items.find((x) => x.name === name) ?? (() => { throw new Error("no picture of " + name); })();
+const version = JSON.parse(readFileSync(here("../move/module.json"))).version, parts = readFileSync(here("page.html"), "utf8").replaceAll("{{version}}", version).replaceAll("{{total}}", total).replaceAll("{{devices}}", devices).replace("{{some}}", () => `<div class="shots">${[["oscillators", "Wavetable"], ["filters", "Vowels"], ["shapers", "Howl"], ["modulators", "4-Stage"], ["synths", "Phase-4"], ["drums", "v9 Snare"], ["motion", "Rotary"], ["notes", "Ricochet"]].map((x) => small(find(...x))).join("")}</div>`).split(/(?=<section id=)/);
 const out = parts.map((p) => { const h = p.match(/^<section id="([\w-]+)"[\s\S]*?<h2>(.*?)<\/h2>/); if (h) chapter = { id: h[1], name: h[2] }; const [head, body] = p.startsWith("<section") ? ["", p] : [p, ""]; const f = (t) => t.replace(/\{\{(\w+)([\s\S]*?)\}\}/g, make); return f(head) + rich(f(body)); }).join("");
 for (const [, id] of out.matchAll(/href="#([\w-]+)"/g)) if (!out.includes(`id="${id}"`)) throw new Error("no place called #" + id);
 writeFileSync(here("index.html"), out); console.log(`manual/index.html: ${Math.round(out.length / 1024)} KB, ${used.size} pictures, ${all.length} controls`);
+const style = out.match(/<link rel="preconnect"[\s\S]*?<\/style>/)[0], list = dialsOnly(), second = readFileSync(here("gallery.html"), "utf8").replaceAll("{{version}}", version).replaceAll("{{total}}", total).replaceAll("{{devices}}", devices).replace("{{style}}", () => style).replace("{{dials}}", list.slice(0, -1).join(", ") + " and " + list.at(-1))
+    .replace("{{nav}}", groups.map((g) => `<a href="#${g.id}">${g.title}</a>`).join("")).replace("{{example}}", () => small({ ...find("filters", "Low-pass MG"), pages: [] }).replace(/<figcaption>.*?<\/figcaption>/, "")).replace("{{groups}}", () => groups.map((g) => `<section id="${g.id}"><div class="in"><h2>${g.title}</h2>\n<p>${g.text}</p>\n<div class="shots">${g.items.map(small).join("\n")}</div></div></section>`).join("\n"));
+for (const [, id] of second.matchAll(/href="(?:index\.html)#([\w-]+)"/g)) if (!out.includes(`id="${id}"`)) throw new Error("no place in the manual called #" + id); for (const [, id] of out.matchAll(/href="pictures\.html#([\w-]+)"/g)) if (!second.includes(`id="${id}"`)) throw new Error("no group of pictures called #" + id); if (/\{\{/.test(second + out)) throw new Error("something in {{ }} is left");
+writeFileSync(here("pictures.html"), second); console.log(`manual/pictures.html: ${Math.round(second.length / 1024)} KB, ${total} pictures, ${devices} devices`);

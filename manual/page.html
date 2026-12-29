@@ -40,6 +40,7 @@ section[id]+section[id]{border-top:1px solid var(--line)}
 .three h3{margin-top:0}.three .oled{margin-bottom:12px}
 .oled{display:block;width:100%;max-width:400px;height:auto;aspect-ratio:2;background:#000;border:8px solid #000;border-radius:7px;image-rendering:pixelated}
 .stackd{display:grid;gap:14px}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(262px,calc(50% - 7px)),1fr));gap:22px clamp(14px,1.8vw,24px);margin:22px 0 26px}.shots .oled{max-width:268px;border-width:6px;border-radius:6px}.shots figcaption{margin-top:6px;max-width:268px}.shots figcaption b{color:var(--ink)}
 figure{margin:0}figcaption,.small{font-size:14px;line-height:1.45;color:var(--soft);margin-top:8px}
 .pads>div{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(3px,.6vw,6px);background:var(--body);border-radius:8px;padding:clamp(7px,1.2vw,14px)}
 .pads.side>div{grid-template-columns:repeat(8,minmax(0,1fr)) clamp(52px,7vw,74px)}
@@ -79,7 +80,7 @@ footer{padding-block:26px 40px;font-size:14px;color:var(--soft);border-top:1px s
 {{panel lock | Ableton Move with Bitlock: step 7 is held and knob 1 is turned, the screen shows the filter as this step plays it}}
 <ul class="key"><li><b class="n">1</b> Hold a step</li><li><b class="n">2</b> Turn a knob. The step now has its own value, a lock.</li><li>Version {{version}}, for Bitwig Studio 6.2</li></ul>
 </div></header>
-<nav aria-label="Chapters"><div class="in"><a href="#install">Install</a><a href="#start">Quick start</a><a href="#steps">Steps</a><a href="#locks">Locks</a><a href="#trig">Step settings</a><a href="#pads">Pads</a><a href="#patterns">Tracks, clips</a><a href="#devices">Devices</a><a href="#slices">Slices</a><a href="#recording">Recording</a><a href="#variation">Variation</a><a href="#mixer">Mixer</a><a href="#controls">All controls</a><a href="#messages">Messages</a><a href="#limits">Limits</a></div></nav>
+<nav aria-label="Chapters"><div class="in"><a href="#install">Install</a><a href="#start">Quick start</a><a href="#steps">Steps</a><a href="#locks">Locks</a><a href="#trig">Step settings</a><a href="#pads">Pads</a><a href="#patterns">Tracks, clips</a><a href="#devices">Devices</a><a href="pictures.html">Pictures</a><a href="#slices">Slices</a><a href="#recording">Recording</a><a href="#variation">Variation</a><a href="#mixer">Mixer</a><a href="#controls">All controls</a><a href="#messages">Messages</a><a href="#limits">Limits</a></div></nav>
 <main>
 
 <section id="install"><div class="in"><h2>Install</h2>
@@ -302,7 +303,9 @@ Copy | In the list, **Copy** + click | Doubles the device, with its settings. Th
 Mute | In the list, **Mute** + click | Switches the device off or on. In a container it mutes the layer or the drum pad.
 Delete | In the list, **Delete** + click | Removes the device. **Undo** brings it back.
 }}
+</div><div class="stackd">{{screen inside/six | Inside a drum machine: a list of its pads}}<p class="small">Inside a Drum Machine: its pads.</p>{{screen devices/carried by one | The list of devices, one is carried along the chain}}<p class="small">A device is carried one place further.</p></div></div>
 <h3>Browser</h3>
+<div class="two"><div>
 {{do
 Jog wheel | In the browser, turn the **jog wheel** | Chooses. With **Shift** ten at a time. Click loads, **Back** cancels.
 Arrows | In the browser, **Left** / **Right** | Devices, plug-ins, presets, samples and so on.
@@ -313,13 +316,23 @@ Delete | In the search, **Delete**, or **Shift** + **Delete** | Takes away the l
 }}
 <p>Bitwig finds only what a word begins with: `REV` finds Reverb, `VERB` does not.</p>
 {{pads search | The letters of the search. Vowels are white, the red pads delete.}}
+</div><div class="stackd">{{screen browser/presets | The browser with presets and two filters}}{{screen browser/filter | The seven filters of the browser}}<p class="small">The filters, one for each of the knobs 1 to 7.</p>{{screen search/rev | Search: rev finds four devices}}</div></div>
 <h3 id="remotes">Remotes of the track and the project</h3>
+<div class="two"><div>
 <p>Bitwig can keep knobs of different devices together on pages of their own: track remotes for one track, project remotes for the whole project. Make these pages in Bitwig, in the panels to the left of the first device. On Move they come after the page of the track. The project's pages are the same on every track.</p>
 <p>They turn, lock, record and go into sound scenes like all other knobs. A lock is heard only if the knob's device is on the same track as the step, as Bitwig sends a note's locks nowhere else. If you lock a project remote for the first time, Move says so: `ONLY ON THIS TRACK`.</p>
-<h3 id="modules">Polymer and the Grids</h3>
-<p>Each oscillator and each filter of Polymer has its own picture. Its first page shows which two are chosen, with the sub below the oscillator and the levels on the right: oscillator, sub and noise. You choose oscillator and filter in Bitwig.</p>
+</div><div class="stackd">{{screen devices/track remotes | The list of devices: after the devices the track, its remotes, those of the project, and the clicked knobs}}<p class="small">After the devices: the track, its remotes, the project's, and clicked knobs.</p></div></div>
+<h3 id="pictures">Pictures</h3>
+<p>Instead of eight dials, most pages show one picture of what their knobs do. {{devices}} of Bitwig's devices have pictures, and so have the modulators and the modules of Polymer and the Grids. <a href="pictures.html">See all {{total}} pictures</a>.</p>
+{{some}}
+<h3 id="modules">Polymer, the Grids, Filter+ and Sweep</h3>
+<div class="two"><div>
+<p>Each <a href="pictures.html#oscillators">oscillator</a> and each <a href="pictures.html#filters">filter</a> of Polymer has its own picture. Its first page shows which two are chosen, with the sub below the oscillator and the levels on the right: oscillator, sub and noise. You choose oscillator and filter in Bitwig.</p>
 <p>In Poly Grid, FX Grid and Note Grid the same modules have the same pictures. Pages you mixed yourself usually show dials. Bitwig does not tell Move which wavetable is loaded or what you drew in Scrawl, so these pictures only stand for the kind of oscillator.</p>
+<p>Filter+ and Sweep show the filters that are in them, and the LFO. Between the two filters of Sweep, a plus means side by side and an arrow one into the other.</p>
+</div><div class="stackd">{{screen module/polymer | The first page of Polymer: a wavetable, a sub and the filter Rasp}}<p class="small">Polymer with a wavetable and the filter Rasp.</p>{{screen module/sweep | The first page of Sweep: the filter XP goes into the filter Fizz, beside them the LFO}}<p class="small">Sweep with its two filters, one into the other.</p></div></div>
 <h3 id="clicked">Any knob in Bitwig</h3>
+<div class="two"><div>
 <p>Click a knob in Bitwig with the mouse, and it is on the page `CLICKED`, the last one of every track. This works for any knob of any device, also for those on no Remote Controls page. In a plug-in's own window it works if the plug-in tells Bitwig about the knob.</p>
 <p>It also works for macros and other knobs of modulators. A macro without a name in Bitwig is called `KNOB 1` to `KNOB 8` here. Buttons of modulators do not come to this page. Put them on a <a href="#newpage">page of their own</a> instead.</p>
 {{do
@@ -327,16 +340,21 @@ Knobs | On `CLICKED`, turn a **knob** | Turns it and keeps it on this page. The 
 Knobs | On `CLICKED`, hold a **step**, turn a **knob** | Locks it, if the knob belongs to this track.
 Delete | On `CLICKED`, hold **Delete**, touch a **knob** | Lets it go again. If it has locks in this clip, the first touch clears those.
 }}
+</div><div class="stackd">{{screen clicked/two kept, one follows | Three knobs clicked in Bitwig}}<p class="small">Two knobs are kept, the third is the one clicked last.</p></div></div>
 <h3 id="newpage">A new page for modulators and Grid modules</h3>
+<div class="two"><div>
 <p>Bitwig gives many modulators and Grid modules no knob page, and Move can only show what is on a page. So make one from Move, with a click for each knob.</p>
 {{do
 Shift | **Shift** + click the **jog wheel**, turn to `KNOB PAGE`, click | Makes a new page in the device you see.
 Knobs | While Move waits, click up to eight **knobs or buttons** in Bitwig with the mouse | Each goes on the next knob of the page. Move says which one it waits for.
 Jog wheel | Click the **jog wheel** | Ends it. The page stays in the device and is saved with your project.
 }}
-<p>It works for macros, buttons, LFOs and every module of a Grid. In the list of devices, a click on a device without knobs starts it too. Move shows 32 pages of a device. Waveshapers such as Heat or Shred show their picture there.</p>
+<p>It works for macros, buttons, LFOs and every module of a Grid. In the list of devices, a click on a device without knobs starts it too. Move shows 32 pages of a device. <a href="pictures.html#shapers">Waveshapers</a> such as Heat or Shred show their picture there.</p>
+</div><div class="stackd">{{screen module/heat | The waveshaper Heat: its curve, and a wave before and after}}<p class="small">The waveshaper Heat of a Filter+ on a page of your own.</p></div></div>
+<h3 id="tuner">Tuner</h3>
+<div class="two"><div>
 <p>On the page of Bitwig's Tuner the screen shows the note you play, and how far it is off.</p>
-</div><div class="stackd">{{screen inside/six | Inside a drum machine: a list of its pads}}<p class="small">Inside a Drum Machine.</p>{{screen browser/presets | The browser with presets and two filters}}{{screen browser/filter | The seven filters of the browser}}{{screen search/rev | Search: rev finds four devices}}{{screen devices/track remotes | The list of devices: after the devices the track, its remotes, those of the project, and the clicked knobs}}<p class="small">After the devices: the track, its remotes, the project's, and clicked knobs.</p>{{screen module/polymer | The first page of Polymer: a wavetable, a sub and the filter Rasp}}{{screen module/wavetable | The page of a wavetable oscillator}}{{screen module/vowels | The filter Vowels between two vowels}}<p class="small">Polymer with a wavetable and the filter Rasp, the page of a wavetable, and the filter Vowels.</p>{{screen module/sweep | The first page of Sweep: the filter XP goes into the filter Fizz, beside them the LFO}}{{screen module/heat | The waveshaper Heat: its curve, and a wave before and after}}<p class="small">Sweep with its two filters, one into the other. Below, the waveshaper Heat of a Filter+ on a page of your own.</p>{{screen devices/carried by one | The list of devices, one is carried along the chain}}<p class="small">A device is carried one place further.</p>{{screen clicked/two kept, one follows | Three knobs clicked in Bitwig}}<p class="small">Two knobs are kept, the third is the one clicked last.</p>{{screen tuner/flat | The tuner shows an E that is 18 cents flat}}</div></div>
+</div><div class="stackd">{{screen tuner/flat | The tuner shows an E that is 18 cents flat}}</div></div>
 </div></section>
 
 <section id="slices"><div class="in"><h2>Slices</h2>
@@ -367,7 +385,9 @@ Shift | **Shift** + **step 16** | Quantize the clip. Knob 1 is the grid, knob 2 
 <h3>How a clip starts</h3>
 <p>These two are on the quantize page, for the clip you see. `AUTO` is what the project does.</p>
 <dl class="knobs"><dt>START</dt><dd>What it waits for: `1` is the next bar, `4` the next four bars, `1/4` the next beat. `OFF` starts at once.</dd><dt>FROM</dt><dd>`START`: from its beginning. `LEGATO`: from where the clip before it was, else from its beginning. `SYNC`: from where the project is. `L/SYNC`: as `LEGATO`, else as `SYNC`.</dd></dl>
+</div><div class="stackd">{{screen record/free erase takes | The recording page: quantize off, erase old notes, new takes on}}{{screen takes/playing | Takes: pattern 3 is played now}}<p class="small">Each take is a pattern of its own.</p></div></div>
 <h3 id="arranger">Into the arranger</h3>
+<div class="two"><div>
 <p>Play your clips, and Bitwig writes them along its timeline.</p>
 {{do
 Record | **Shift** + **Record** | Records into Bitwig's arranger, from the play marker or from where Bitwig is. The same again, or **Play**, ends it. **Record** blinks red and white meanwhile.
@@ -375,7 +395,9 @@ Play | **Shift** + **Play** | All tracks play the arranger again. After a record
 }}
 <ul><li>All clips that play are recorded, with their locks and every change you make: other clips, steps, locks.</li><li>What you play on the pads goes into the clip that plays, and from there into the arranger. Without a clip it goes there alone.</li><li>Knobs you turn become automation. With **Record** on as well, they become locks.</li><li>If a count-in is set in Bitwig, Move counts down the beats.</li></ul>
 <p>What is already in the arranger at this place is replaced. Clips in the arranger can only be edited in Bitwig.</p>
+</div><div class="stackd">{{screen count-in/8 | Count-in: eight beats until the arranger records}}<p class="small">The count-in before the arranger records.</p></div></div>
 <h3 id="loops">Audio loops</h3>
+<div class="two"><div>
 <p>On an audio track the 16 steps are its first 16 clips. Give the track an input in Bitwig first. Bitlock arms the track by itself. Everything happens at the next bar, or as `LAUNCH` on the tempo page says. If Bitwig stands still, it starts, and the loop begins with the first full bar.</p>
 {{do
 Steps | On an audio track, tap an empty **step** | Records a loop there. Tap it again to end it: it plays on at once. Before it has begun, the second tap cancels it.
@@ -386,7 +408,7 @@ Shift | **Shift** + **step 12** | Length of the loops, what comes after, and the
 }}
 <p>Red: recording, blinking red: about to. Green: playing, blinking green: about to. The track's colour: a loop that rests.</p>
 <dl class="knobs"><dt>LEN</dt><dd>`BY HAND`, or 1 to 16 bars. Then the loop ends by itself.</dd><dt>THEN</dt><dd>What Bitwig does after a loop of fixed length: `PLAY` it, record the `NEXT` free one, up to the last scene in Bitwig, `STOP`, go `BACK` to the clip before, play a `RANDOM` one, or `ARRANG`: go back to the arranger.</dd><dt>COUNT</dt><dd>Bars of count-in when Bitwig starts, `OFF` to 4</dd></dl>
-</div><div class="stackd">{{screen record/free erase takes | The recording page: quantize off, erase old notes, new takes on}}{{screen takes/playing | Takes: pattern 3 is played now}}{{screen count-in/8 | Count-in: eight beats until the arranger records}}<p class="small">The count-in before the arranger records.</p>{{screen loop/four bars, then the next | Loops of four bars, then the next one is recorded}}</div></div>
+</div><div class="stackd">{{screen loop/four bars, then the next | Loops of four bars, then the next one is recorded}}<p class="small">Four bars long, then the next loop is recorded.</p></div></div>
 </div></section>
 
 <section id="variation"><div class="in"><h2>Variation</h2>
