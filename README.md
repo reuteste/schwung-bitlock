@@ -108,7 +108,7 @@ The other limits are [at the end of the manual](https://reuteste.github.io/schwu
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     M["<b>Ableton Move</b><br>Schwung module<br>pads, knobs, screen"]
     B["<b>Bitwig Studio</b><br>controller extension"]
     C["<b>Your project</b><br>clips, notes, locks"]
