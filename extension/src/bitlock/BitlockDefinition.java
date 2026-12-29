@@ -10,7 +10,7 @@ public class BitlockDefinition extends ControllerExtensionDefinition {
     private static final String[][] PORTS = { { "Ableton Move Standalone Port" }, { "Ableton Move (Standalone Port)" } };
     @Override public String getName() { return "Bitlock"; }
     @Override public String getAuthor() { return "Bitlock"; }
-    @Override public String getVersion() { return "0.15.0"; }
+    @Override public String getVersion() { return "0.15.1"; }
     @Override public UUID getId() { return UUID.fromString("0f6f7a52-93b1-4c7e-8f0b-6b1f3a1d9c41"); }
     @Override public int getRequiredAPIVersion() { return 26; }
     /* only for the text search of the browser. Bitwig warns that such an extension may stop working after an update: without this line all but the search goes on as before, see Rack */

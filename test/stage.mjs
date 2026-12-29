@@ -10,7 +10,12 @@ const device = (n) => DEVICES.find((d) => d.file === n), main = device("Polymer"
 export const PATCHES = [
     ...MODULES.filter((m) => m.kind === "oscillator" || m.kind === "filter").map((m) => ({ file: "Polymer: " + m.module, name: "Polymer", pages: [main, ...(m.kind === "filter" ? [pageOf(module("Union")), pageOf(m)] : [pageOf(m), pageOf(module("Low-pass MG"))])] })), { file: "Polymer: Scrawl", name: "Polymer", pages: [main, pageOf(module("Low-pass MG"))] },
     /* a waveshaper has no page of its own: these were made by clicking its knobs. A modulator brings its page to any device */
-    { file: "Filter+: Saturator", name: "Filter+", pages: [device("Filter+").pages[0], ...MODULES.filter((m) => m.module === "Saturator").map(pageOf), pageOf(module("Vowels"))] }, { file: "Filter+: shapers", name: "Filter+", pages: of("shaper") }, { file: "Delay+: modulators", name: "Delay+", pages: of("modulator") },
+    { file: "Filter+: Saturator", name: "Filter+", pages: [device("Filter+").pages[0], ...MODULES.filter((m) => m.module === "Saturator").map(pageOf), pageOf(module("Vowels"))] }, { file: "Filter+: shapers", name: "Filter+", pages: of("shaper") },
+    /* "Convert to Sweep" in Bitwig: the page of Filter+ stays, its filter becomes the second one, after XP */
+    { file: "Sweep: converted", name: "Sweep", pages: [device("Filter+").pages[0], ...device("Sweep").pages.slice(1, 3), device("Filter+").pages[1]] },
+    /* and on to a Grid, where the pages stay as they are */
+    { file: "FX Grid: converted", name: "FX Grid", pages: [device("Filter+").pages[0], ...device("Sweep").pages.slice(1, 3), device("Filter+").pages[1]] },
+    { file: "FX Grid: from Filter+", name: "FX Grid", pages: device("Filter+").pages }, { file: "FX Grid: from Sweep", name: "FX Grid", pages: device("Sweep").pages }, { file: "Delay+: modulators", name: "Delay+", pages: of("modulator") },
     { file: "Poly Grid: all", name: "Poly Grid", pages: MODULES.filter((m) => m.kind !== "modulator" && m.kind !== "shaper").map(pageOf) }];
 /* which oscillator and which filter a Polymer has, or which shaper and filters a Filter+ or Sweep (Modules.java) */
 const kinds = (k) => MODULES.filter((m) => m.kind === k).map((m) => m.module), parts = (pages) => { const f = pages.map((p) => p.page).filter((p) => kinds("filter").includes(p)).slice(0, 2); return f.length ? [pages.find((p) => kinds("oscillator").includes(p.page) || p.page === "Saturator")?.page ?? "", ...f] : []; };

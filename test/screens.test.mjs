@@ -13,7 +13,7 @@ const names = (p) => Array.from({ length: 8 }, (_, k) => p?.knobs[k] ? ascii(p.k
 /* the rules against Bitwig's real names */
 let miss = [];
 /* the Grids and the devices made with them can hold every module */
-const modular = /^(Polymer|(Poly|FX|Note) Grid|Filter\+|Sweep)$/, pagesOf = (on) => on === "*" ? [...DEVICES, ...PATCHES].flatMap((d) => d.pages.map(names)) : [...DEVICES.find((x) => title(x) === on)?.pages ?? [], ...modular.test(on) ? PATCHES.filter((d) => /: (all|shapers|modulators)$/.test(d.file)).flatMap((d) => d.pages) : []].map(names);
+const modular = /^(Polymer|(Poly|FX|Note) Grid|Filter\+|Sweep)$/, pagesOf = (on) => on === "*" ? [...DEVICES, ...PATCHES].flatMap((d) => d.pages.map(names)) : [...DEVICES.find((x) => title(x) === on)?.pages ?? [], ...modular.test(on) ? PATCHES.filter((d) => /: (all|shapers|modulators)$/.test(d.file) || /: (converted|from .*)$/.test(d.file) && (d.name === on || on.endsWith("Grid") && d.name.endsWith("Grid"))).flatMap((d) => d.pages) : []].map(names);
 for (const f of FACES) for (const on of f.on.split("|")) {
     if (!pagesOf(on).some((n) => place(f.at, n))) { miss.push(on + " " + Object.values(f.at)); continue; }
     if (!f.when) for (const r in f.may) if (!f.on.split("|").some((o) => pagesOf(o).some((n) => place(f.at, n) && place({ r: f.may[r] }, n))) && !(f.on !== "*" && FACES.some((g) => g !== f && g.draw === f.draw && g.on === "*"))) miss.push(on + " may " + f.may[r]);
@@ -28,14 +28,14 @@ const wide = new Set(), twice = [], starts = [];
 for (const d of [...DEVICES, ...PATCHES]) d.pages.forEach((p, i) => {
     const seen = {}; names(p).forEach((n, k) => {
         if (!n) return; const s = shortName(n), face = faceFor(title(d), names(p), ascii(p.page, 24)); if (!s || s.includes("?") || fontWidth4x5(s) > 31) wide.add(n + "=" + s); if (seen[s] && seen[s] !== n) twice.push(`${d.file} ${i} ${s}`); seen[s] = n;
-        if (face && Math.abs(startOf(title(d), n, ascii(p.page, 24)) - p.knobs[k].origin) > .01 && !(d.file === "Sweep" && n === "Cutoff")) starts.push(d.file + " " + p.page + " " + n);
+        if (face && Math.abs(startOf(title(d), n, ascii(p.page, 24)) - p.knobs[k].origin) > .01 && !(p.page === "Sweep" && n === "Cutoff")) starts.push(d.file + " " + p.page + " " + n);
     });
 });
 ok(!wide.size, "short names fit and can be read", [...wide].join()); ok(!twice.length, "no two knobs of a page share a short name", twice.join()); ok(!starts.length, "value lines start where Bitwig's knobs rest", starts.join());
 ok(["Low-pass (2-", "High-pass 4?", "Dotted quart", "8th note", "true", "Low-shelf", "16th", "lowpass24"].map(shortOption).join() === "LP 2,HP 4,1/4D,1/8,ON,Low-shelf,16th,LP 24", "short option names", ["Low-pass (2-", "High-pass 4?", "Dotted quart", "8th note", "true", "Low-shelf", "16th", "lowpass24"].map(shortOption).join());
 
 /* every picture over the whole range of its knobs, alone and as the dotted normal sound */
-const INFO = [undefined, { pads: null, inside: { count: 0, names: [] } }, ...[["Swarm", "Comb"], ["", "Ripple"], ["Wavetable", "Vowels"], ["New one", "Fizz"], ["Bite", "New one"]].map((names) => ({ inside: { count: 0, names } })), { pads: { base: 36, lane: 41, pads: Array(16).fill(1), name: "A long drum name" }, inside: { count: 9, names: ["Polysynth", "x", "A layer with a long name"] } }];
+const INFO = [undefined, { pads: null, inside: { count: 0, names: [] } }, ...[["Swarm", "Comb"], ["", "Ripple"], ["Wavetable", "Vowels"], ["New one", "Fizz"], ["Bite", "New one"], ["", "XP", "Fizz"], ["Saturator", "Comb", "Vowels"]].map((names) => ({ inside: { count: 0, names } })), { pads: { base: 36, lane: 41, pads: Array(16).fill(1), name: "A long drum name" }, inside: { count: 9, names: ["Polysynth", "x", "A layer with a long name"] } }];
 let broken = [], most = 0, c = new Canvas();
 for (const f of FACES) for (let t = 0; t < 60; t++) {
     const v = {}; Object.keys({ ...f.at, ...(t % 3 ? f.may : {}) }).forEach((r, i) => v[r] = t === 0 ? 0 : t === 1 ? 1 : t === 2 ? .5 : noise(t * 131 + i * 17 + f.id)); c.clear(); c.ghost = t % 4 === 3; const who = f.on + " " + Object.values(f.at)[0];

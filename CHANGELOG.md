@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.1
+
+- Fixed: a Sweep made with Bitwig's `Convert to` from a Filter+ showed dials on its first page. Now it shows its two filters and the LFO.
+- Fixed: the same page showed dials in an FX Grid, Note Grid or Poly Grid converted from a Filter+ or Sweep. Now it shows the filter in the patch, or the first two, and the LFO.
+
 ## 0.15.0
 
 - **Polymer**: each of its ten oscillators and ten filters has its own picture. The first page shows the oscillator, the sub, the filter and the three levels. Before, every filter looked like the same low-pass, and only Union had a wave.

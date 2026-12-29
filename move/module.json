@@ -1,7 +1,7 @@
 {
     "id": "bitlock-standalone",
     "name": "Bitlock Standalone",
-    "version": "0.15.0",
+    "version": "0.15.1",
     "author": "Bitlock",
     "description": "Elektron-style step sequencer for Bitwig Studio over USB-C. Runs instead of Move's own software. Needs the Bitlock extension in Bitwig.",
     "component_type": "tool",

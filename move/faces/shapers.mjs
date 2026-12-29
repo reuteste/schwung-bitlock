@@ -31,16 +31,21 @@ const filterPlus = (s, v, info) => {
     const x = o === "Saturator" ? 30 : 0; if (x) { s.curve(0, 24, (u) => { const a = u * 2 - 1; return MID - Math.sign(a) * Math.min(.6, Math.abs(a) * 1.4) * 13; }); s.dots(0, 23, 25, 3); s.vdots(27); }
     shape(s, f, x, 68); label(s, f, 69); s.vdots(72);
 };
-/* Sweep: two filters. Cutoff moves both, or one against the other; Routing: only the first, both side by side, the first into the second */
+/* Sweep: two filters. Cutoff moves both, or one against the other; Routing: only the first, both side by side, the first into the second.
+   A Sweep converted from a Filter+ keeps that one's page, without these knobs: then nothing tells how the two are connected */
 const sweep = (s, v, info) => {
-    const [, a, b] = info?.inside?.names ?? []; if (!LETTERS[a] || !LETTERS[b]) return wave(s, v, 0); const d = (v.cut - .5) * .6, way = R(v.way * 2);
-    if (!s.ghost) { wave(s, v, 98); s.vdots(94); } shape(s, a, 0, 38, .45 + d); const g = s.ghost; if (!way) s.ghost = true; shape(s, b, 50, 90, .45 + (v.flip > .5 ? -d : d)); s.ghost = g; if (g) return;
-    label(s, a, 39); label(s, b, 91); if (way === 1) { s.rect(42, 27, 5, 1); s.rect(44, 25, 1, 5); } if (way === 2) { s.rect(40, 27, 8, 1); s.rect(45, 25, 1, 5); s.rect(46, 26, 1, 3); }
+    const [, a, b] = info?.inside?.names ?? []; if (!LETTERS[a] || !LETTERS[b]) return wave(s, v, 0); const own = v.way !== undefined, d = own ? (v.cut - .5) * .6 : 0, way = own ? R(v.way * 2) : null;
+    if (!own && s.ghost) return wave(s, v, 98);
+    if (!s.ghost) { wave(s, v, 98); s.vdots(94); } shape(s, a, 0, 38, .45 + d); const g = s.ghost; if (way === 0) s.ghost = true; shape(s, b, 50, 90, .45 + (v.flip > .5 ? -d : d)); s.ghost = g; if (g) return;
+    label(s, a, 39); label(s, b, 91); if (!own) s.vdots(44); if (way === 1) { s.rect(42, 27, 5, 1); s.rect(44, 25, 1, 5); } if (way === 2) { s.rect(40, 27, 8, 1); s.rect(45, 25, 1, 5); s.rect(46, 26, 1, 3); }
 };
+
+/* "Convert to" in Bitwig takes these pages along: from Filter+ to Sweep, and from both to the Grids. So the page of Filter+ may have two filters behind it */
+const either = (s, v, info) => (LETTERS[info?.inside?.names?.[2]] ? sweep : filterPlus)(s, v, info);
 
 const GRIDS = "Poly Grid|FX Grid|Note Grid", WITH = GRIDS + "|Filter+|Sweep", main = { skew: "LFO Skew", ster: "LFO Ster.", mix: "Mix" };
 export default [
-    { on: "Filter+", at: { ...main, time: "Timebase", wave: "Wave" }, draw: filterPlus, knows: true }, { on: "Sweep", at: { ...main, cut: "Cutoff", flip: "Flip Cutoff", way: "Routing" }, draw: sweep, knows: true },
+    { on: WITH, at: { ...main, time: "Timebase", wave: "Wave" }, draw: either, knows: true }, { on: GRIDS + "|Sweep", at: { ...main, cut: "Cutoff", flip: "Flip Cutoff", way: "Routing" }, draw: sweep, knows: true },
     ...NAMES.map((n, i) => ({ on: WITH, at: { [n]: n }, may: Object.fromEntries(NAMES.slice(i + 1).map((m) => [m, m])), when: mine, draw: shapers })),
     { on: WITH, at: { drive: "Drive", bias: "Bias", cut: "Cutoff" }, draw: diode }, { on: WITH, at: { n: "Negative %", p: "Positive %" }, draw: rectifier },
     { on: WITH, at: { thr: "Hi Thresh", knee: "Knee ?", ratio: "Ratio ?", dt: "Thresh ?", dk: "Knee Skew", dr: "Ratio Skew", drive: "Drive" }, draw: above }, { on: WITH, at: { thr: "Lo Thresh", knee: "Lo Knee", ratio: "Lo Ratio" }, draw: below },
