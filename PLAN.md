@@ -2,7 +2,7 @@
 
 The working diary: decisions, measurements and what was tried where, in the order it happened. Start with [README.md](README.md).
 
-Status 2026-12-29: version 0.14.0. Only the standalone variant is left, see "One variant". 0.12.0 was the first public release, 0.13.0 had a screen reader and both variants, and worked on a real Move with Bitwig 6.2 Beta 3. The sound of 0.14.0 was measured there, its knob is only tested on the Mac. `tools/pack.sh` packs a release into `dist/`. Next: feedback from real use.
+Status 2026-12-29: version 0.14.0. Only the standalone variant is left, see "One variant". 0.12.0 was the first public release, 0.13.0 had a screen reader and both variants, and worked on a real Move with Bitwig 6.2 Beta 3. 0.14.0 runs there too, sound and knob included. `tools/pack.sh` packs a release into `dist/`. Next: feedback from real use.
 
 ## Idea
 
@@ -703,7 +703,7 @@ Schwung asks new modules to speak through `shared/screen_reader.mjs`. Nothing el
 - **Order matters:** without the message the input is the microphone, and playing that on the speaker would howl. So `dsp.so` starts silent, and stays so if the message did not go out.
 - **Loudness:** knob 5, SOUND, on the tempo page, 0 to -59 dB and off (the volume knob is taken by the sound scenes). Kept in `/data/UserData/schwung/bitlock-sound.json`, a second after the last turn. Before the first turn: `globalVolume` from Move's `Settings.json`, at least -40 dB, -20 dB if there is none.
 - **Measured:** a tone of -40 and -20 dBFS from the Mac arrives as 328 and 3277 of 32768, exactly. Nothing sent is exactly 0, so it is not the microphone. The Mac's volume control for Move stood at -24 dB and changed nothing. 31 us per block of 2902, no late block.
-- **Not checked:** the automatic switch-on after a start (the test version was switched on by hand), and the knob on a real Move.
+- **Checked on the real Move with 0.14.0:** after a start at power-on the sound comes on by itself at Move's own volume (0.06886), a tone of -30 dBFS arrives as 1036, and sound and knob work by ear. Two blocks were about 0.2 ms late while measuring, none in 45 s after.
 - **Not touched:** what the computer records from Move (`37 14`, the microphone unless Move's own software says otherwise).
 
 ## M0 results (Bitwig 6.2 Beta 3, 2026-12-27)
