@@ -1,6 +1,6 @@
 // Pictures for the manual, made by Bitlock itself: its screens as small PNGs, and the lights of pads, steps and buttons as colours.
 import { readFileSync } from "node:fs"; import { deflateSync } from "node:zlib";
-import { stage, DEVICES } from "../test/stage.mjs"; import { own, CC } from "../test/own.mjs"; import { scaleValues } from "../test/scales.mjs"; import { V } from "../move/link.mjs";
+import { stage, DEVICES, PATCHES } from "../test/stage.mjs"; import { own, CC } from "../test/own.mjs"; import { scaleValues } from "../test/scales.mjs"; import { V } from "../move/link.mjs";
 
 /* 128 x 64 dots, or w x h, one bit each */
 const table = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ n >>> 1 : n >>> 1; return n >>> 0; });
@@ -50,5 +50,9 @@ export async function shoot() {
     const hold = (notes, chance = 100) => { dev.in(0x90, 22, 100); state(T.HELD, 0, 6, notes.length, ...notes, ...Array(4 - notes.length).fill(0), 100, ...w(100), chance, 0, 50, 1, ...w(100), 64, 0, 100, 50, ...w(100), ...w(100), 0, 1, ...w(1), ...w(100), ...w(100)); state(T.HELD_LOCKS, 0, 6, filter, 0, 0, ...Array(8).fill(w(8192)).flat()); run(300); }, go = () => { dev.in(0x80, 22, 0); run(700); };
     hold([45, 52]); keep("start notes"); go(); hold([45, 52], 35); press(3); let_(3); s.touch(2); keep("start chance"); s.release(2); go();
     state(T.PATTERNS, 0, 0, 1, 11, 9, ...Array(14).fill(0)); state(T.TRANSPORT, 0, 1, ...w(1240), 0); press(CC.MENU); clips(0, 0); clips(1, 1); clips(2, 2); clips(3, 3, 3, 5); keep("start patterns"); let_(CC.MENU);
+    /* Polymer and its modules, on a Move of their own */
+    const p = await stage(), all = PATCHES.at(-1).pages, module = (n) => all.findIndex((x) => x.page === n), take = (name, pages, i, values, file = "Polymer") => { p.show({ file, pages }, i, { values }); p.run(300); screens["module/" + name] = p.shot(); };
+    take("polymer", [PATCHES[0].pages[0], all[module("Wavetable")], all[module("Rasp")]], 0); take("wavetable", all, module("Wavetable"), [.55, .5, .5, 0, .5, .25, .5, .5]); take("vowels", all, module("Vowels"), [.5, .6, .5, .5, .25, 23 / 26, 0, .3462]);
+    const sweep = DEVICES.find((d) => d.file === "Sweep").pages, shapers = PATCHES.find((d) => d.file === "Filter+: shapers").pages; take("sweep", sweep, 0, [.5, 0, 1], "Sweep"); take("heat", [{ ...shapers.find((x) => x.page === "Heat"), page: "Page 2" }], 0, [.3], "Filter+");
     return { screens, looks };
 }

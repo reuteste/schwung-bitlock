@@ -181,11 +181,11 @@ final class Rack {
             if (there == null) n = 0;
             else if (!there.get()) { long now = seq.now(); if (now - sentBoxAt >= 200 && tries++ < 5) { sentBoxAt = now; to(box, d); } if (tries < 5) lookAt = now + 200; }
             else { tries = 0; for (int i = 0; i < LAYERS; i++) if (layer(i).exists().get() && ++n <= 3) names.add((String) layer(i).name().get()); }
-        } else tries = 0;
-        byte[] t = BitlockExtension.ascii("", 0), b;
-        for (String s : names) { byte[] x = BitlockExtension.ascii(s, 20); b = java.util.Arrays.copyOf(t, t.length + x.length + (t.length > 0 ? 1 : 0)); if (t.length > 0) b[t.length] = '\n'; System.arraycopy(x, 0, b, b.length - x.length, x.length); t = b; }
-        b = new byte[1 + t.length]; b[0] = (byte) n; System.arraycopy(t, 0, b, 1, t.length);
-        seq.link().set(Link.INSIDE, 0, b);
+        } else { tries = 0; if (d != null && !d.hasLayers().get()) names.addAll(Modules.chosen(seq.shownTitles())); }
+        java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+        b.write(n);
+        for (int i = 0; i < names.size(); i++) { if (i > 0) b.write('\n'); b.writeBytes(BitlockExtension.ascii(names.get(i), 20)); }
+        seq.link().set(Link.INSIDE, 0, b.toByteArray());
     }
 
     /** Layers and slots are numbered too, so never take one for a device. */

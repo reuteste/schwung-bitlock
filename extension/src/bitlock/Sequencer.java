@@ -13,7 +13,7 @@ final class Sequencer {
     static final int STEPS = 64, SENDS = 6, SCENES = 16, TRACKS = 64;
     /** Device numbers on the wire: 0-5 on the track, 6 the mix, 7 the knobs clicked in Bitwig, 8 the remotes of the track, 9 those of the project, 10 and up inside the chosen drum pad. */
     static final int MIX = 6, CLICKED = 7, REMOTES = 8, GLOBAL = 9, PAD = 10, REMOTE_PAGES = 8;
-    static final int DEVICES = 6, PAD_DEVICES = 3, PAGES = 16, MOST_PAGES = 126, READY = 4, NEAR = 2, PADS = 16, KNOBS = 8, NONE = 127, STEPS_PER_TICK = 8;
+    static final int DEVICES = 6, PAD_DEVICES = 3, PAGES = 32, MOST_PAGES = 126, READY = 4, NEAR = 2, PADS = 16, KNOBS = 8, NONE = 127, STEPS_PER_TICK = 8;
     /** STEP: a sixteenth, in beats. LONG: how many steps of a clip are known; STEPS of them are on Move at a time. */
     static final double STEP = 0.25, TINY = 0.0005;
     static final int LONG = 256;
@@ -48,7 +48,7 @@ final class Sequencer {
         Page(int device, int index, Device owner, CursorRemoteControlsPage remote, StringArrayValue titles) { this.device = device; this.index = index; this.owner = owner; this.remote = remote; this.titles = titles; }
         boolean slices() { return Slices.PAGE.equals(own); }
         boolean exists() { return (owner == null || owner.exists().get()) && (own != null ? knobs[0].exists().get() : index < all().length); }
-        private String[] all() { String[] s = (String[]) titles.get(); return s == null ? new String[0] : s; }
+        String[] all() { String[] s = (String[]) titles.get(); return s == null ? new String[0] : s; }
         /** Someone may have put other knobs on it, then it stays. */
         boolean repeats() {
             if (instead == null || !instead.knobs[0].exists().get() || !instead.own.equals(title())) return false;
@@ -87,6 +87,7 @@ final class Sequencer {
     private final Mixer mixer;
     private final Loops loops;
     private final Arranger arranger;
+    private final Learn learn;
     private final Places places;
     private final Clips clips;
     private final Track[] strips;
@@ -208,6 +209,7 @@ final class Sequencer {
         mixer = new Mixer(strips, link, host);
         loops = new Loops(this, host, track, slots, transport);
         arranger = new Arranger(this, transport, transportChanged);
+        learn = new Learn(this, link, clock);
         places = new Places(this, host, track, tracks);
     }
 
@@ -402,7 +404,7 @@ final class Sequencer {
         if (p.slices() && k == Slices.COUNT) { sendCount(); return; }
         if (!has(p, k)) { link.set(Link.PARAM, k, new byte[] { 0 }); link.set(Link.OPTIONS, k, new byte[0]); return; }
         int count = q.discreteValueCount().get(), v = wide(q.value().get());
-        byte[] text = BitlockExtension.ascii((String) q.value().displayedValue().get(), 16), name = BitlockExtension.ascii(p.names != null ? p.names[k] : (String) q.name().get(), 24);
+        byte[] text = BitlockExtension.ascii((String) q.value().displayedValue().get(), 16), name = BitlockExtension.ascii(p.names != null ? p.names[k] : p == clicked && ((String) q.name().get()).isBlank() ? "Knob " + (k + 1) : (String) q.name().get(), 24);   /* a macro has none until someone gives it one */
         byte[] b = new byte[5 + text.length + name.length];
         b[0] = (byte) (p == clicked && !click[k].isLocked().get() ? 3 : 1); b[1] = (byte) (count > 1 && count < 128 ? count : 0); b[2] = (byte) (v >> 7); b[3] = (byte) (v & 127); b[4] = (byte) text.length;
         System.arraycopy(text, 0, b, 5, text.length);
@@ -465,6 +467,7 @@ final class Sequencer {
         twins(now);
         loops.tick(now);
         arranger.tick(now);
+        learn.tick(now);
         if (pageDirty) { pageDirty = false; sendPage(); }
         far(now);
         if (now - namedAt < 100 && now - movedAt < 100) opened();
@@ -681,6 +684,17 @@ final class Sequencer {
 
     /* ---------- from Move */
 
+    Page shown() { return page; }
+    /** null: there is no such page, or it is beyond those Move can show */
+    Page pageAt(int device, int index) { for (Page p : all) if (p.remote != null && p.device == device && p.index == index) return p; return null; }
+    void show(Page p) {
+        page = p;
+        if (page.device >= Rack.NEST) nestedPage = new int[] { page.device, page.index }; else if (!rack.nested()) remembered.put(trackIs, new int[] { page.device, page.index });
+        near();
+        pageDirty = heldDirty = true;
+        reread();
+    }
+
     void command(int type, int[] d) {
         if (type == Link.SETTING || type == Link.RHYTHM || type == Link.OWN_CHORD || type == Link.MORPH || type == Link.SCENE_SET || type == Link.SCENE_CLEAR || type == Link.KNOB && page.slices()) keep();
         switch (type) {
@@ -691,12 +705,9 @@ final class Sequencer {
             case Link.TRANSPOSE -> { if (here() && !drums) { clip.transpose(d[0] - 64); resettle(); } }
             case Link.PAGE_CMD -> {
                 if (d[0] >= pages.size()) return;
-                page = pages.get(d[0]);
-                if (page.device >= Rack.NEST) nestedPage = new int[] { page.device, page.index }; else if (!rack.nested()) remembered.put(trackIs, new int[] { page.device, page.index });
-                near();
-                pageDirty = heldDirty = true;
-                reread();
+                show(pages.get(d[0]));
             }
+            case Link.LEARN -> learn.command(d);
             case Link.TRIG -> { if (need(d, 4) && d[0] < STEPS) { int x = base + d[0]; withClip(() -> trig(x, d[1] == 1, d[2], d[3])); } }
             case Link.FIELD -> { if (need(d, 5)) { int[] at = on(d, 4); withClip(() -> each(at, 0, d[3], s -> field(s, d[0], d[1] << 7 | d[2]))); } }
             case Link.LOCK -> {
@@ -1026,6 +1037,7 @@ final class Sequencer {
     void topPage(int device) { remembered.put(trackIs, new int[] { device, 0 }); layoutDirty = true; }
     boolean hasPages(int device) { for (Page p : known) if (p.device == device) return true; return false; }
     Device shownDevice() { return page.owner; }
+    String[] shownTitles() { return page.titles == null ? new String[0] : page.all(); }
     void switched(Device d) { if (d == page.owner) pageDirty = true; }
     Device topDevice(int n) { return n < DEVICES ? onTrack[n] : n >= PAD && n < PAD + PAD_DEVICES && drums ? onPad[n - PAD] : null; }
     void top(BiConsumer<Integer, Device> each) { if (drums) for (int d = 0; d < PAD_DEVICES; d++) each.accept(PAD + d, onPad[d]); for (int d = 0; d < DEVICES; d++) each.accept(d, onTrack[d]); }

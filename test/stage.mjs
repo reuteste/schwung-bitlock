@@ -4,9 +4,20 @@ import { boot, unpack } from "./device.mjs"; import { T, VERSION } from "../move
 export const DEVICES = JSON.parse(readFileSync(new URL("../spike/names/devices.json", import.meta.url)));
 /* The Organ's page "Envelope" repeats its drawbars. Bitlock shows its attack and release there (Organ.java); their values are made up */
 { const p = DEVICES.find((d) => d.name === "Organ").pages.find((q) => q.page === "Envelope"); p.knobs = [["Attack", .25, "20.0 ms"], ["Release", .4, "150 ms"]].map(([name, value, shown]) => ({ name, value, shown, origin: 0, steps: -1 })).concat(Array(6).fill(null)); }
+/* Polymer and the Grids give each oscillator and filter a page of its own. These devices hold one each, as measured in Bitwig 6.2 */
+export const MODULES = JSON.parse(readFileSync(new URL("../spike/names/modules.json", import.meta.url)));
+const device = (n) => DEVICES.find((d) => d.file === n), main = device("Polymer").pages[0], pageOf = (m) => ({ page: m.module, knobs: m.knobs }), of = (k) => MODULES.filter((m) => m.kind === k).map(pageOf), module = (n) => MODULES.find((m) => m.module === n);
+export const PATCHES = [
+    ...MODULES.filter((m) => m.kind === "oscillator" || m.kind === "filter").map((m) => ({ file: "Polymer: " + m.module, name: "Polymer", pages: [main, ...(m.kind === "filter" ? [pageOf(module("Union")), pageOf(m)] : [pageOf(m), pageOf(module("Low-pass MG"))])] })), { file: "Polymer: Scrawl", name: "Polymer", pages: [main, pageOf(module("Low-pass MG"))] },
+    /* a waveshaper has no page of its own: these were made by clicking its knobs. A modulator brings its page to any device */
+    { file: "Filter+: Saturator", name: "Filter+", pages: [device("Filter+").pages[0], ...MODULES.filter((m) => m.module === "Saturator").map(pageOf), pageOf(module("Vowels"))] }, { file: "Filter+: shapers", name: "Filter+", pages: of("shaper") }, { file: "Delay+: modulators", name: "Delay+", pages: of("modulator") },
+    { file: "Poly Grid: all", name: "Poly Grid", pages: MODULES.filter((m) => m.kind !== "modulator" && m.kind !== "shaper").map(pageOf) }];
+/* which oscillator and which filter a Polymer has, or which shaper and filters a Filter+ or Sweep (Modules.java) */
+const kinds = (k) => MODULES.filter((m) => m.kind === k).map((m) => m.module), parts = (pages) => { const f = pages.map((p) => p.page).filter((p) => kinds("filter").includes(p)).slice(0, 2); return f.length ? [pages.find((p) => kinds("oscillator").includes(p.page) || p.page === "Saturator")?.page ?? "", ...f] : []; };
 let clock = 1e6; Date.now = () => clock;
 /* what Bitwig's side sends: plain letters, cut to length (BitlockExtension.ascii) */
-export const ascii = (s, max) => [...String(s).replace(/ß/g, "ss").normalize("NFD").replace(/\p{M}/gu, "")].map((c) => c >= " " && c < "\x7f" ? c : "?").join("").slice(0, max);
+const VOWELS = Object.fromEntries("ɪ I|ʏ Y|ɨ i-|ʉ u-|ɯ uu|ø oe|ɘ e-|ɵ o-|ɣ ov|ɤ ov|ə uh|ɛ eh|œ oeh|ɜ er|ɞ or|ʌ ah|ɔ aw|æ ae|ɐ ar|Œ OE|ɶ OE|ɑ aa|ɒ ao".split("|").map((x) => x.split(" ")));
+export const ascii = (s, max) => [...String(VOWELS[s] ?? s).replace(/ß/g, "ss").normalize("NFD").replace(/\p{M}/gu, "")].map((c) => c >= " " && c < "\x7f" ? c : "?").join("").slice(0, max);
 const bytes = (s) => [...Buffer.from(s)], w = (v) => [v >> 7, v & 127], to14 = (x) => Math.round(Math.max(0, Math.min(1, x)) * 16383), amount = (a) => 8192 + Math.round(a * 8191);
 export async function stage() {
     let sent = [], seq = 0; const dev = await boot((p) => { sent.push(unpack(p)); return true; });
@@ -27,7 +38,7 @@ export async function stage() {
             const list = device.pages ?? [], p = typeof page === "number" ? list[page] : page, n = Math.max(1, list.length), title = ascii(name, 24); at = p;
             state(T.PAGE, 0, typeof page === "number" ? page : 0, 2, 0, n, 7, 1, title.length, ...bytes(title), ...bytes(ascii(p?.page ?? "", 24)));
             for (let k = 0; k < 8; k++) { const q = p?.knobs[k]; if (q) param(k, q, values[k] ?? q.value); else { state(T.PARAM, k, 0); state(T.OPTIONS, k); } }
-            state(T.SYNCED, 0); run();
+            if (!device.layers) state(T.INSIDE, 0, 0, ...bytes(parts(list).join("\n"))); state(T.SYNCED, 0); run();
         },
         hold(step, locks = {}) {   /* locks: knob -> value on that step; null lets go */
             if (step === null) { for (let i = 16; i < 32; i++) dev.in(0x80, i, 0); return run(400); }

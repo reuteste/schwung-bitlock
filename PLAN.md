@@ -2,7 +2,7 @@
 
 The working diary: decisions, measurements and what was tried where, in the order it happened. Start with [README.md](README.md).
 
-Status 2026-12-29: version 0.14.0. Only the standalone variant is left, see "One variant". 0.12.0 was the first public release, 0.13.0 had a screen reader and both variants, and worked on a real Move with Bitwig 6.2 Beta 3. 0.14.0 runs there too, sound and knob included. `tools/pack.sh` packs a release into `dist/`. Next: feedback from real use.
+Status 2026-12-29: version 0.15.0, see "Polymer, the Grids and modulators". Only the standalone variant is left, see "One variant". 0.12.0 was the first public release, 0.13.0 had a screen reader and both variants, and worked on a real Move with Bitwig 6.2 Beta 3. 0.14.0 runs there too, sound and knob included. `tools/pack.sh` packs a release into `dist/`. Next: feedback from real use.
 
 ## Idea
 
@@ -674,6 +674,24 @@ Nothing is written while turning, because every lock is an undo step of its own 
 - `56 STEPS` was cut to `56 STE` over the touched knob. A value too long for the cell now shows its short form.
 - The variant over Move's own software said `BOTH NEED THE SAME BITLOCK VERSION` after the update: Schwung's background program had kept 0.11.0, and `/etc/init.d/move stop` and `start` do not end it. `restart-move.sh` or switching Move off and on does.
 - To try by hand: the lights of the four clip rows, the list with many tracks, Mute + click.
+
+## Polymer, the Grids and modulators (2026-12-29, version 0.15.0)
+
+- **Pictures for modules:** `move/faces/modules.mjs`, for Polymer, the three Grids, Filter+ and Sweep. Bitwig gives each oscillator and filter its own knob page, named after it. Knobs measured in Bitwig 6.2 Beta 3: `spike/names/modules.json`.
+- **Found by knob names**, not by the page's title, because in a Grid a module can be renamed. Only Sine and Triangle have the same knobs; there the title decides (`title` of a face), and a renamed Triangle looks like a Sine.
+- **Waves** follow what Bitwig draws. For filters it draws nothing, so Fizz, Rasp, Ripple and Vowels show the idea. The wavetable itself and the wave of Scrawl cannot be read. Scrawl has no page at all.
+- **Polymer's first page:** the extension takes oscillator and filter from the page titles (`Modules.java`) and sends them in INSIDE. The link version stays 11: an older half shows the picture as before.
+- **The Grid's wires were a fixed list** and could not be right: Bitwig does not tell an extension how a patch is wired.
+- **Modulators cannot be reached by address.** Presets name their knobs `MODULATORS/4/CONTENTS/VALUE`, but `createParameter` knows none of 376 spellings, neither for Polymer nor for Poly Grid. Only `OUTPUT` answered. So there are no pages for modulators.
+- **What works for them:** a macro knob clicked in Bitwig turns, locks and plays from the page Clicked. It arrives with the name someone gave it in Bitwig, otherwise without one; then Bitlock calls it "Knob 1" to "Knob 8". Buttons do not count as clicked.
+- **Knob pages made from Move** (`Learn.java`, message LEARN, tool `KNOB PAGE`): `createPresetPage`, then `isBeingMapped` on one knob after the other, and a click in Bitwig for each. It waits until the new page is empty, because the knobs of the page that stood there before would count as clicked. **Tried in Bitwig 6.2 Beta 3** with a test copy of the extension and the Move module on the Mac: a macro, a button and knobs of Poly Grid and Filter+. In a Grid without a page of its own the new page comes first and is called "Perform", otherwise it is "Page 2" and so on.
+- **Bitwig cannot delete a knob page for an extension:** neither `deleteObject` nor `host.deleteObjects` does anything, and there is no error. So a page left empty stays, Move says `THE PAGE STAYS EMPTY`, and the tool started on it goes on there.
+- **32 pages per device** (`PAGES`, `MOST`), 16 before: of 27 Grid patches read, five have more than 16 pages, one 43. Measured with the 43 and a 26 page patch on one track, 16 against 32 pages: change of track 126 to 136 ms against 125 to 128 ms (median), change of page 37 to 41 ms against 41 to 45 ms.
+- **Pictures for modulators:** `move/faces/modulators.mjs`. All 43 modulators were added to a device and read: 14 bring a page of their own, and each of these has its picture. `ANYWHERE` are those that count in every device (`on: "*"`). The big ADSR is `shy`: plug-ins with these four knobs keep the small curve. The other 29 have no page, only `KNOB PAGE` brings their knobs, as dials.
+- **Waveshapers** (`move/faces/shapers.mjs`): 14 in the Grid, Filter+ and Sweep. Only Saturator has pages. Nothing tells an extension which other one is chosen, neither page titles nor direct parameters. But a shaper's knob on a page made by clicking arrives with the module's name ("Heat", "Shred"), so the picture is found by that. Diode and Rectifier are known by their own knob names; Transfer's knob is only called "Drive" and keeps its dial. The curves are read off Bitwig's own drawings at several settings (drive 0 to 1 is 0 to 40 dB).
+- **Grid modules without a page** (seen in Bitwig): Curves, Segments, Wavetable LFO, Freq Shift+, Pitch Shift and all shapers but Saturator. With one: S/H LFO, Follower RF and those in `modules.json`.
+- **Checked in Bitwig 6.2 Beta 3 with the Move module on the Mac:** ten factory presets of Polymer and Poly Grid, Scrawl and Ripple chosen while Move showed the first page, two macros clicked and turned, one locked. For this a copy of the extension with its own name, id and MIDI port ran beside the installed Bitlock.
+- **Then installed over 0.14.0 and tried on the real Move over USB**, pressed by injected button, pad, knob and step messages, its screen read back: Polymer with Bite, Union, Scrawl, Wavetable, MG, Ripple, Rasp, Fizz and Vowels, changed in Bitwig while Move showed the page; Filter+; a Poly Grid converted from that Polymer; a macro without a name. Knobs turned on Envelope, Fizz, Wavetable, Vowels and the macro; locked on Envelope, Vowels and the macro. Not tried there: starting at power-on (its script did not change) and playing the locks.
 
 ## One variant (2026-12-29, version 0.14.0)
 

@@ -136,6 +136,11 @@ export function own(s, keep) {
     const clicked = (...l) => { state(T.PAGE, 0, 1, 2, 6, 1, 7, 1, 7, ...bytes("Clicked"), ...bytes("Clicked")); for (let k = 0; k < 8; k++) { const q = l[k]; state(T.PARAM, k, ...q ? [q[3] ? 3 : 1, 0, ...w(to14(q[1])), q[2].length, ...bytes(q[2]), ...bytes(q[0])] : [0]); state(T.OPTIONS, k); } state(T.SYNCED, 0); run(); };
     clicked(); keep("clicked/nothing yet"); clicked(["Filter Frequency", .4, "2.59 kHz", 1]); keep("clicked/one"); clicked(["Filter Frequency", .4, "2.59 kHz"], ["Reverb Mix", .8, "80.0 %"], ["Attack", .1, "3.00 ms", 1]); keep("clicked/two kept, one follows"); touched(0, "clicked/touched");
 
+    /* a knob page made here, for modules Bitwig gives none */
+    { const page = { page: "Page 1", knobs: Array(8).fill(null) }, grid = DEVICES.find((d) => d.file === "Poly Grid"), open = () => s.show({ ...grid, pages: [...grid.pages, page] }, grid.pages.length);
+        s.show(grid, 0); press(CC.SHIFT); tap(CC.CLICK); let_(CC.SHIFT); jog(1); jog(1); keep("knob page/how"); tap(CC.CLICK); open(); state(T.PAGE, 1, 0); run(); keep("knob page/started"); quiet(); keep("knob page/waits");
+        page.knobs[0] = { name: "Speed", value: .4, shown: "0.80 Hz", steps: 0 }; open(); state(T.PAGE, 1, 1); run(); keep("knob page/first knob"); quiet(); keep("knob page/next"); tap(CC.CLICK); state(T.PAGE, 1, 127); run(); keep("knob page/saved"); quiet(); }
+
     /* the remotes of the track and of the project */
     const remote = (at, ...l) => { const n = at < 3 ? "Track remotes" : "Project remotes"; state(T.PAGE, 0, at, 5, 0, 1, 6, 1, 8, 1, 9, 1, 7, 1, n.length, ...bytes(n), ...bytes("Perform")); for (let k = 0; k < 8; k++) { const q = l[k]; state(T.PARAM, k, ...q ? [1, 0, ...w(to14(q[1])), q[2].length, ...bytes(q[2]), ...bytes(q[0])] : [0]); state(T.OPTIONS, k); } state(T.SYNCED, 0); run(); };
     remote(2); keep("remotes/track, no knobs"); remote(2, ["Drive", .5, "0.0 dB"], ["Reso", .3, "30.0 %"], ["Macro 3", .8, "80.0 %"]); keep("remotes/track"); remote(3); keep("remotes/project, no knobs"); remote(3, ["Freq", .4, "2.59 kHz"], ["Filt Freq", .8, "9.00 kHz"], ["Attack", .1, "3.00 ms"]); keep("remotes/project, two alike"); touched(1, "remotes/touched");

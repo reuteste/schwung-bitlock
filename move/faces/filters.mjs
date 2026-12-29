@@ -19,7 +19,8 @@ export function filterCurve(s, x0, x1, mode, freq, reso, drive = 0, amt = .5) {
     const a = x0 + c * w, b = clamp(a + (amt - .5) * w * .8, x0 + 1, x1), d = Math.sign(b - a);
     if (Math.abs(b - a) > 4) { s.line(a, 11, b, 11); for (let i = 1; i < 3; i++) { s.px(b - d * i, 11 - i); s.px(b - d * i, 11 + i); } s.rect(a, 10, 1, 3); }
 }
-const EIGHT = "L2 L4 B2 B4 H2 H4 N -".split(" "), FIFTEEN = "L4 L3 L2 L1 H4 H3 H2 H1 B4 B2 K N X X X".split(" ");
+const EIGHT = "L2 L4 B2 B4 H2 H4 N -".split(" ");
+export const FIFTEEN = "L4 L3 L2 L1 H4 H3 H2 H1 B4 B2 K N X X X".split(" ");
 /* the envelope that moves the filter, small on the right */
 function envelope(s, v) {
     if (s.ghost) return; s.vdots(96); const H = 25, k = v.curve === undefined ? 1.6 : 1.6 * 2 ** ((v.curve - .5) * 4);
@@ -32,7 +33,8 @@ const filter = (modes) => (s, v) => {
 };
 const noiseFilter = (s, v) => { const on = v.on > .5; filterCurve(s, 0, 112, "L4", v.freq, v.reso, v.drive, on ? .5 + v.mod / 2 : .5); const h = R(v.level * 26); if (s.ghost) return s.dots(120, BOT - h, 8, 2); s.vdots(116); s.dots(120, BOT, 8, 2); on ? s.rect(120, BOT - h, 8, h) : s.box(120, BOT - Math.max(3, h), 8, Math.max(3, h)); };
 /* teeth: the lower the frequency, the closer they stand; negative feedback turns them over */
-function comb(s, v) { const n = 2 + (1 - v.freq) * 14, f = (v.fb - .5) * 1.8; s.curve(0, 127, (u) => BOT - 2 - 23 * ((1 - v.mix) * .5 + v.mix * (1 - Math.abs(f)) / Math.sqrt(1 + f * f - 2 * f * Math.cos(u * n * TAU))), BOT); }
+export function combCurve(s, x0, x1, freq, fb, damp = 0, mix = 1) { const n = 2 + (1 - freq) * 14; s.curve(x0, x1, (u) => { const f = fb * (1 - damp * u); return BOT - 2 - 23 * ((1 - mix) * .5 + mix * (1 - Math.abs(f)) / Math.sqrt(1 + f * f - 2 * f * Math.cos(u * n * TAU))); }, BOT); }
+const comb = (s, v) => combCurve(s, 0, 127, v.freq, (v.fb - .5) * 1.8, 0, v.mix);
 
 const six = (n) => Object.fromEntries([1, 2, 3, 4, 5, 6].map((i) => ["k" + i, `${n} ${i}`]));
 /* six ringing peaks; what a page does not hold stands at its middle */
@@ -51,17 +53,18 @@ function vocoder(s, v) {
     if (!s.ghost) s.dots(0, BOT, 128, 2);
 }
 
-const WAVES = { sine: (p) => Math.sin(p * TAU), triangle: (p) => p < .25 ? p * 4 : p < .75 ? 2 - p * 4 : p * 4 - 4, square: (p) => p < .5 ? 1 : -1, up: (p) => 2 * p - 1, down: (p) => 1 - 2 * p };
-const step = (i) => frac(Math.sin((i + 3) * 78.233) * 43758.5) * 2 - 1, FOUR = [WAVES.triangle, WAVES.square, WAVES.sine, WAVES.down], SEVEN = [WAVES.sine, WAVES.triangle, WAVES.square, WAVES.up, WAVES.down];
+export const WAVES = { sine: (p) => Math.sin(p * TAU), triangle: (p) => p < .25 ? p * 4 : p < .75 ? 2 - p * 4 : p * 4 - 4, square: (p) => p < .5 ? 1 : -1, up: (p) => 2 * p - 1, down: (p) => 1 - 2 * p };
+const step = (i) => frac(Math.sin((i + 3) * 78.233) * 43758.5) * 2 - 1, SEVEN = [WAVES.sine, WAVES.triangle, WAVES.square, WAVES.up, WAVES.down];
+export const FOUR = [WAVES.triangle, WAVES.square, WAVES.sine, WAVES.down];
 /* cycles in a bar for Hertz, Kilohertz, Bar, 1/2 ... Hold */
 const PER_BAR = [3, 14, 1, 2, 4, 8, 16, 32, 1.33, 2.67, 5.33, 10.7, 21.3, 3, 6, 12, 24, 48, 0];
 /* the wave over one bar; the dotted one is the other side when stereo pulls them apart */
-const lfo = (waves) => (s, v) => {
-    const t = v.time === undefined ? -1 : pick(v.time, 19), n = Math.min(48, t < 0 ? 1 + (v.rate ?? .25) * 9 : PER_BAR[t] * (1 + (v.rate ?? 0) * 3)), kind = waves ? pick(v.wave, waves.length + (waves === SEVEN ? 2 : 0)) : 0, k = clamp(v.skew ?? .5, .04, .96), one = v.bi !== undefined && v.bi < .5;
+export const lfo = (waves, x0 = 0) => (s, v) => {
+    const t = v.time === undefined ? -1 : pick(v.time, 19), part = x0 ? .4 : 1, n = Math.max(x0 ? 1 : 0, Math.min(48, t < 0 ? 1 + (v.rate ?? .25) * 9 : PER_BAR[t] * (1 + (v.rate ?? 0) * 3)) * part), kind = waves ? pick(v.wave, waves.length + (waves === SEVEN ? 2 : 0)) : 0, k = clamp(v.skew ?? .5, .04, .96), one = v.bi !== undefined && v.bi < .5;
     const depth = v.depth !== undefined ? (v.depth - .5) * 2 : v.mix ?? 1, a = (one ? 12.5 : 12) * (v.depth === undefined ? .2 + depth * .8 : depth), ph = (v.phase ?? .5) - .5;
     const w = (p) => { const i = Math.floor(p), q = p - i, b = q < k ? q / k / 2 : .5 + (q - k) / (1 - k) / 2; return waves && kind >= waves.length ? (kind === waves.length ? step(i) : step(i) + (step(i + 1) - step(i)) * (1 - Math.cos(q * Math.PI)) / 2) : (waves ? waves[kind] : WAVES.sine)(b); };
     const base = one ? BOT : MID, y = (d) => (u) => base - (one ? (w(u * n + ph + d + 9) + 1) : w(u * n + ph + d + 9)) * a, off = ((v.ster ?? .5) - .5) * 2;
-    s.curve(0, 127, y(0), base); if (s.ghost) return; for (let i = 1; i < 4; i++) s.vdots(i * 32, TOP, 28, 4); if (Math.abs(off) > .02) s.dotted(0, 127, y(off)); s.dots(0, base, 128);
+    s.curve(x0, 127, y(0), base); if (s.ghost) return; if (!x0) for (let i = 1; i < 4; i++) s.vdots(i * 32, TOP, 28, 4); if (Math.abs(off) > .02) s.dotted(x0, 127, y(off)); s.dots(x0, base, 128 - x0);
 };
 
 /* for plug-ins that call their knobs cutoff and resonance; most of them mean a low-pass */
@@ -69,16 +72,12 @@ export const borrowed = { draw: filter() };
 export default [
     { on: "Polysynth", at: { freq: "Filt Freq", reso: "Reso", amt: "FEG Amount", d: "FEG D", curve: "FEG Curve" }, may: { shaper: "Shaper%" }, draw: filter() },
     { on: "Polysynth", at: { freq: "Filt Freq", reso: "Reso", amt: "FEG Amt", a: "FEG A", d: "FEG D", s: "FEG S", r: "FEG R" }, may: { curve: "FEG Curve" }, draw: filter() },
-    { on: "Polymer|Filter+", at: { freq: "Cutoff", reso: "Reso", drive: "Drive" }, may: { amt: "Ctf Mod" }, draw: filter() },
     { on: "FM-4", at: { freq: "N Cutoff", reso: "N Reso", drive: "N Drive", mod: "N Mod%", on: "Noise On", level: "N Level" }, draw: noiseFilter },
     { on: "Phase-4", at: { freq: "Filt Freq", reso: "Filt Reso", mode: "F. Type" }, may: { drive: "F. Drive", amt: "F. Env" }, draw: filter(EIGHT) },
     { on: "Sampler", at: { freq: "Filt Freq", reso: "Filt Reso", mode: "Filt Mode" }, draw: filter(["-", ...EIGHT.slice(0, 7), "K"]) },
     { on: "Filter", at: { freq: "Freq", reso: "Reso", mode: "Mode" }, may: { pre: "Pre", post: "Post" }, draw: filter(EIGHT) },
     { on: "Ladder", at: { freq: "Freq", reso: "Reso", mode: "Mode" }, may: { amt: "Env %" }, draw: filter(FIFTEEN) },
-    { on: "Sweep", at: { freq: "Cutoff", reso: "Reso", mode: "Mode" }, may: { drive: "Drive", amt: "Freq Mod" }, draw: filter(FIFTEEN) },
-    { on: "Sweep", at: { freq: "Cutoff", reso: "FB Gain", drive: "Drive" }, may: { amt: "Freq Mod" }, draw: filter() },
-    { on: "Filter+|Sweep", at: { skew: "LFO Skew", ster: "LFO Ster.", mix: "Mix" }, may: { time: "Timebase", wave: "Wave" }, draw: (s, v) => lfo(v.wave === undefined ? null : FOUR)(s, v) },
-    { on: "Filter+|Sweep", at: { wave: "Wave", skew: "Skew", rate: "Rate", time: "Timebase", phase: "Phase", bi: "Bipolar" }, draw: lfo(FOUR) },
+    { on: "Filter+|Sweep|Polymer|Poly Grid|FX Grid|Note Grid", at: { wave: "Wave", skew: "Skew", rate: "Rate", time: "Timebase", phase: "Phase", bi: "Bipolar" }, draw: lfo(FOUR) },
     { on: "Ladder", at: { rate: "Rate", phase: "Phase", depth: "LFO %", wave: "Wave" }, draw: lfo(SEVEN) },
     { on: "Comb", at: { freq: "Frequency", fb: "Feedback", mix: "Mix" }, draw: comb },
     ...["Freq", "Q", "Gain"].map((n) => ({ on: "Resonator Bank", at: six(n), may: { all: n }, wide: ["1", "2", "3", "4", "5", "6", "", "ALL"], draw: bank(n) })),

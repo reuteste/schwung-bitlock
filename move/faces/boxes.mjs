@@ -1,4 +1,4 @@
-/* Devices with others inside, splits, the Grid, and tools. info: what Bitlock knows beside the knobs: pads of the drum track, names of the layers */
+/* Devices with others inside, splits, and tools. info: what Bitlock knows beside the knobs: pads of the drum track, names of the layers */
 import { TOP, BOT, MID, TAU, clamp, noise } from "../canvas.mjs";
 const R = Math.round, pick = (v, n) => Math.round(v * (n - 1)), both = (v) => (v - .5) * 2;
 /* a level standing at the right edge */
@@ -50,13 +50,6 @@ const midSide = (s, v) => { const m = 1 + v.m * 12, w = 2 + v.s * 58; s.ring(64,
 /* the hit goes one way, what rings after it the other */
 const hitAndTone = (s, v) => { const len = .08 + v.decay * .3, at = 4 + R((.06 + (.5 + both(v.bias) * .5) * .3) * 127); if (s.ghost) return s.vdots(at, TOP, 28, 3); for (let x = 4; x < 128; x++) { const u = (x - 4) / 123, h = R(13 * Math.exp(-u / len) * (.8 + noise(x) * .2) + 2 * (1 - u)); x < at ? s.rect(x, 23 - h, 1, 2 * h + 1) : (s.grey(x, 23 - h, 23 + h, true), s.px(x, 23 - h), s.px(x, 23 + h)); } s.vdots(at, TOP, 28, 2); };
 
-/* The Grid: your own patch, so nobody knows what a knob does. Modules on cables, each filling up with its knob */
-const spot = (i) => [2 + i % 4 * 32 + (i > 3 ? 8 : 0), i < 4 ? 10 : 27], CABLES = [[0, 1], [1, 6], [2, 3], [4, 5], [5, 2], [6, 7], [0, 4], [3, 7]];
-const grid = (s, v) => {
-    const has = (i) => v["k" + i] !== undefined; if (!s.ghost) for (const [a, b] of CABLES) if (has(a) && has(b)) { const [x0, y0] = spot(a), [x1, y1] = spot(b); let p = null; for (let i = 0; i <= 16; i++) { const t = i / 16, q = [x0 + 17 + (x1 - x0 - 17) * t, y0 + 5 + (y1 - y0) * t + Math.sin(t * Math.PI) * 5]; if (p) s.line(...p, ...q); p = q; } }
-    for (let i = 0; i < 8; i++) if (has(i)) { const [x, y] = spot(i), w = R(v["k" + i] * 14); if (s.ghost) { s.vdots(x + 2 + w, y + 2, 7, 2); continue; } s.rect(x - 1, y - 1, 20, 13, 0); s.box(x, y, 18, 11); s.rect(x + 2, y + 2, w, 7); s.rect(x - 1, y + 4, 1, 3); s.rect(x + 18, y + 4, 1, 3); }
-};
-
 /* two speakers, and where left and right come out */
 const places = (s, a, b, ga = 1, gb = 1) => { const x = (p) => 14 + p * 100; if (s.ghost) { s.vdots(x(a), 14, 20); s.vdots(x(b), 14, 20); return; } for (const [X, d] of [[2, 1], [125, -1]]) { s.rect(X - 1, 20, 3, 8); s.line(X + 2 * d, 19, X + 5 * d, 14); s.line(X + 2 * d, 28, X + 5 * d, 33); s.line(X + 5 * d, 14, X + 5 * d, 33); } s.dots(10, 24, 108, 3); [[a, "L", ga], [b, "R", gb]].forEach(([p, t, g], i) => { const h = R(g * 5), Y = i ? 30 : 17; if (Math.abs(a - b) > .12) { s.disc(x(p), 24, 1 + h); s.text(x(p) - 4, 22, t, { w: 9, c: h > 2 ? 0 : 1 }); } else { s.disc(x(p), Y, h); s.text(x(p) - 4, Y - 2, t, { w: 9, c: h > 2 ? 0 : 1 }); } }); };
 const tool = (s, v) => { const w = v.width * .5, c = v.pan, swap = v.swap > .5; places(s, clamp(c + (swap ? w : -w), 0, 1), clamp(c + (swap ? -w : w), 0, 1), .4 + v.gain * .6, .4 + v.gain * .6); };
@@ -80,7 +73,6 @@ export default [
     { on: "Harmonic Split", at: { lo: "Lo Freq", hi: "Hi Freq", tilt: "Tilt", floor: "Thresh.", pattern: "Pattern" }, draw: harmonics }, { on: "Harmonic Split", at: G([["A Gain", "A Pan"], ["B Gain", "B Pan"], ["Non Gain", "Non Pan"]]), draw: mix(["A", "B", "NOISE"]) }, { on: "Harmonic Split", at: O(["A On", "B On", "Non On"]), draw: heard(["A", "B", "N"]) },
     { on: "Loud Split", at: { hi: "Hi Thresh", lo: "Lo Thresh" }, draw: loud }, { on: "Loud Split", at: { hi: "Rel Hi Thr.", lo: "Rel Lo Thr." }, draw: loud }, { on: "Loud Split", at: G([["Loud Gain", "Loud Pan"], ["Mid Gain", "Mid Pan"], ["Quiet Gain", "Quiet Pan"]]), draw: mix(["LOUD", "MID", "QUIET"]) }, { on: "Loud Split", at: O(["Loud On", "Mid On", "Quiet On"]), draw: heard(["L", "M", "Q"]) },
     { on: "Mid-Side Split", at: { m: "M Gain", s: "S Gain" }, draw: midSide }, { on: "Transient Split", at: { bias: "Bias", decay: "Decay" }, draw: hitAndTone }, { on: "Transient Split", at: G([["Trans Gain", "Trans Pan"], ["TonesGain", "Tones Pan"]]), draw: mix(["HIT", "TONE"]) }, { on: "Transient Split", at: O(["Trans On", "Tones On"]), draw: heard(["HIT", "TONE"]) },
-    { on: "Poly Grid|FX Grid|Note Grid", any: true, at: {}, draw: grid },
     { on: "Dual Pan", at: { a: "Pan L", b: "Pan R" }, draw: (s, v) => places(s, v.a, v.b) }, { on: "Tool", at: { gain: "Gain", pan: "Pan", width: "St. Width", swap: "Swap L/R" }, draw: tool }, { on: "Test Tone", at: { freq: "Freq", gain: "Gain", mix: "Mix" }, draw: tone }, { on: "DC Offset", at: { dc: "DC" }, draw: offset }, { on: "Oscilloscope", at: { a: "A Gain", b: "B Gain", trig: "Trig Lvl" }, draw: scope },
     { on: "HW Clock Out", at: Object.fromEntries([1, 2].flatMap((n) => [["m" + n, `U${n} Mode`], ["c" + n, `U${n} Count`], ["u" + n, `U${n} Unit`], ["p" + n, `U${n} Pulse`]])), draw: clocks }, { on: "HW CV Out", at: { value: "Value", smooth: "Smooth" }, draw: voltage },
     { on: "HW FX", at: { in: "Input", mix: "Mix" }, draw: plug("in", "mix") }, { on: "HW Instrument", at: { in: "Gain" }, draw: plug("in") }, { on: "Audio Receiver", at: { in: "Src Gain", mix: "Mix" }, draw: plug("in", "mix") }, { on: "Note Receiver", at: { a: "Mute In", b: "Mute Src" }, draw: muted },

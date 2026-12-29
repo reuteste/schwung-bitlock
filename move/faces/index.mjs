@@ -1,10 +1,10 @@
 /* Which picture a page gets. Knobs are found by name inside the page, so a page someone changed, or a new Bitwig version,
    simply keeps its dials. Names are written as they arrive on Move: "?" for a letter it cannot show, "Gain@2" for the second Gain. */
-import synths from "./synths.mjs"; import filters, { borrowed } from "./filters.mjs"; import eq from "./eq.mjs"; import dynamics from "./dynamics.mjs"; import echoes from "./echoes.mjs"; import drive from "./drive.mjs"; import drums from "./drums.mjs"; import motion from "./motion.mjs"; import notes from "./notes.mjs"; import boxes from "./boxes.mjs"; import { isBitwigs } from "../icons.mjs";
-/* on: devices; at: knobs the picture needs; may: knobs it can use; any: takes whatever knobs there are; wide: eight short names for eight columns; draw(canvas, values 0 to 1, info) */
-export const FACES = [...synths, ...filters, ...eq, ...dynamics, ...echoes, ...drive, ...drums, ...motion, ...notes, ...boxes];
+import synths from "./synths.mjs"; import filters, { borrowed } from "./filters.mjs"; import modules from "./modules.mjs"; import modulators, { ANYWHERE } from "./modulators.mjs"; import shapers from "./shapers.mjs"; import eq from "./eq.mjs"; import dynamics from "./dynamics.mjs"; import echoes from "./echoes.mjs"; import drive from "./drive.mjs"; import drums from "./drums.mjs"; import motion from "./motion.mjs"; import notes from "./notes.mjs"; import boxes from "./boxes.mjs"; import { isBitwigs } from "../icons.mjs";
+/* on: devices, * for any (what is added to a device brings its page along); at: knobs the picture needs; may: knobs it can use; title: what the page has to be called, where the knobs alone do not tell; when(names): one more condition; wide: eight short names for eight columns; shy: only on these devices, others keep Schwung's small picture; draw(canvas, values 0 to 1, info) */
+export const FACES = [...synths, ...modules, ...modulators, ...shapers, ...filters, ...eq, ...dynamics, ...echoes, ...drive, ...drums, ...motion, ...notes, ...boxes, ...ANYWHERE];
 FACES.forEach((f, i) => f.id = i); borrowed.id = FACES.length;
-const byDevice = new Map(); for (const f of FACES) for (const d of f.on.split("|")) byDevice.set(d, [...byDevice.get(d) ?? [], f]);
+const byDevice = new Map(); for (const f of FACES) if (f.on !== "*") for (const d of f.on.split("|")) byDevice.set(d, [...byDevice.get(d) ?? [], f]);
 
 export function place(want, names) {
     const at = {};
@@ -15,16 +15,16 @@ export function place(want, names) {
 const LOOSE = { freq: /^(vcf|filter|flt|lpf?|f)?[ .\d]*(cut ?-?off|cutoff freq\w*|freq\w*)( ?\d)?$/i, reso: /^(vcf|filter|flt|lpf?|f)?[ .\d]*(res|reso|resonance|emphasis|peak)( ?\d)?$/i };
 const borrow = (names) => { const at = {}; for (const r in LOOSE) { const k = names.findIndex((n) => LOOSE[r].test(n)); if (k < 0) return null; at[r] = k; } return { ...borrowed, at }; };
 let asked = "", answer = null;
-export function faceFor(device, names) {
-    const id = device + "\n" + names.join("\n"); if (id === asked) return answer;
+export function faceFor(device, names, title = "") {
+    const id = device + "\n" + title + "\n" + names.join("\n"); if (id === asked) return answer;
     asked = id; answer = null; const own = byDevice.get(device);
-    for (const f of own ?? FACES) {
-        const at = place(f.at, names); if (!at) continue;
-        if (f.any) { if (!own || smallFor(names).length) continue; names.forEach((n, k) => { if (n) at["k" + k] = k; }); }
+    const look = (list, sure) => { for (const f of list) {
+        if (f.title && !title.startsWith(f.title) || f.shy && !sure || f.when && !f.when(names)) continue; const at = place(f.at, names); if (!at) continue;
         for (const r in f.may) { const k = place({ [r]: f.may[r] }, names); if (k) at[r] = k[r]; }
-        if (!own && Object.keys(at).length < 4) continue;   /* a renamed device: four names must agree */
-        answer = { ...f, at }; break;
-    }
+        if (!sure && !f.title && Object.keys(at).length < 4) continue;   /* a renamed device: four names must agree */
+        return { ...f, at: Object.fromEntries(Object.entries(at).sort((a, b) => a[1] - b[1])) };   /* in the order of the knobs */
+    } return null; };
+    answer = look(own ?? FACES, !!own) ?? (own ? look(ANYWHERE, true) : null);
     if (!answer && !own && !isBitwigs(device)) answer = borrow(names);
     return answer;
 }

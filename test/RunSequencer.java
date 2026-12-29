@@ -4,6 +4,8 @@ import com.bitwig.extension.controller.api.*;
 import java.util.*;
 
 public class RunSequencer {
+    /** Pages of a device that Move can show. */
+    static final int SEEN = 32;
     static FakeBitwig f = new FakeBitwig(); static FakeBitwig.Node host, track, tracks, clip, dev, rc;
     static void ok(String n, boolean b, Object... why) { if (!b) { System.out.println("FAIL " + n + " " + Arrays.deepToString(why) + "\n" + f.log); System.exit(1); } System.out.println("ok  " + n); }
     static int[] st(int t, int i) { return SequencerTest.state(t, i); }
@@ -92,17 +94,17 @@ public class RunSequencer {
 
     /** A device with 15 pages, as Phase-4 has. */
     static void manyPages() {
-        List<FakeBitwig.Node> all = new ArrayList<>(); for (int p = 0; p < 16; p++) { String mine = "_" + p + ","; for (var e : dev.kids.entrySet()) if (e.getKey().startsWith("createCursorRemoteControlsPage") && e.getKey().contains(mine)) all.add((FakeBitwig.Node) e.getValue()); }
-        ok("sixteen readers for a device", all.size() == 16, dev.kids.keySet());
+        List<FakeBitwig.Node> all = new ArrayList<>(); for (int p = 0; p < SEEN; p++) { String mine = "_" + p + ","; for (var e : dev.kids.entrySet()) if (e.getKey().startsWith("createCursorRemoteControlsPage") && e.getKey().contains(mine)) all.add((FakeBitwig.Node) e.getValue()); }
+        ok(SEEN + " readers for a device", all.size() == SEEN, dev.kids.keySet());
         String[] names = new String[15]; for (int p = 0; p < 15; p++) names[p] = "Page " + (p + 1);
-        Object was = f.find(all.get(0), "getParameter[0]", "name").value; for (int p = 0; p < 16; p++) { f.find(all.get(p), "getParameter[0]", "exists").put(true); f.find(all.get(p), "getParameter[0]", "name").put("Knob of " + (p + 1)); } f.find(all.get(0), "pageNames").put(names);
+        Object was = f.find(all.get(0), "getParameter[0]", "name").value; for (int p = 0; p < SEEN; p++) { f.find(all.get(p), "getParameter[0]", "exists").put(true); f.find(all.get(p), "getParameter[0]", "name").put("Knob of " + (p + 1)); } f.find(all.get(0), "pageNames").put(names);
         SequencerTest.run(100); int[] p = st(0x56, 0); int from = first(0);
         int devices = p[1], at = -1; for (int i = 0; i < devices; i++) if (p[2 + i * 2] == 0) at = i;
         ok("one number for its 15 pages", p[3 + at * 2] == 15 && p[2 + (devices - 2) * 2] == 6 && p[3 + (devices - 2) * 2] == 1, p);
         for (int i = 0; i < 15; i++) if ((int) f.find(all.get(i), "selectedPageIndex").value != i) ok("reader " + i + " stays on its page", false);
         for (int i = 0; i < 15; i++) { send(0x17, from + i); if (st(0x56, 0)[0] != from + i || !pageName().equals("Page " + (i + 1)) || !new String(chars(st(0x57, 0))).endsWith("Knob of " + (i + 1))) ok("page " + (i + 1) + " opens", false, st(0x56, 0), st(0x57, 0)); }
         ok("all 15 pages open with their own knobs", true);
-        SequencerTest.run(3000); int full = 0; for (int i = 0; i < 16; i++) if (f.find(all.get(i), "getParameter[0]", "name").wanted > 0) full++;
+        SequencerTest.run(3000); int full = 0; for (int i = 0; i < SEEN; i++) if (f.find(all.get(i), "getParameter[0]", "name").wanted > 0) full++;
         ok("on page 15 only the first four and the near ones report in full", full == 7, full);
         FakeBitwig.Node far = f.find(all.get(8), "getParameter[0]"); f.find(far, "name").put("Changed meanwhile"); f.find(far, "value").put(.25); send(0x17, from + 8);
         ok("a far page catches up when it is opened", new String(chars(st(0x57, 0))).endsWith("Changed meanwhile") && st(0x57, 0)[2] == 32, st(0x57, 0)); send(0x17, from + 14);
@@ -227,6 +229,7 @@ public class RunSequencer {
         f.find(q[1], "name").put("Decay"); SequencerTest.run(60); ok("another one clicked", st(0x57, 1)[0] == 3 && st(0x57, 2)[0] == 0 && new String(chars(st(0x57, 1))).endsWith("Decay"), st(0x57, 1));
         send(0x13, 5, 1, 60, 100); send(0x15, mine, 1, 80, 0, 60, 5); ok("a lock on it keeps it too", note(5, 60).mod.containsKey(q[1].proxy) && f.find(c[1], "isLocked").value.equals(true) && (st(0x59, 0)[10] >> 5 & 1) == 1 && flag(5) == 3, note(5, 60).mod, st(0x59, 0));
         send(0x2a, 0, mine, 0, 1, 1); ok("not for scenes", st(0x62, 0)[0] == 0, st(0x62, 0)); send(0x1a, mine, 1); ok("locks cleared", note(5, 60).mod.isEmpty());
+        f.find(q[1], "name").put(""); f.find(q[1], "value").put(.35); SequencerTest.run(250); ok("a macro without a name gets one", st(0x57, 1)[0] == 1 && new String(chars(st(0x57, 1))).endsWith("Knob 2"), st(0x57, 1)); f.find(q[2], "name").put(""); f.find(q[2], "value").put(.2); SequencerTest.run(250); ok("and the next one is told apart", st(0x57, 2)[0] == 3 && new String(chars(st(0x57, 2))).endsWith("Knob 3"), st(0x57, 2)); f.find(q[2], "name").put("Cutoff"); f.find(q[1], "name").put("Decay"); SequencerTest.run(100);
         send(0x70, 1); ok("let go again", f.find(c[1], "isLocked").value.equals(false) && st(0x57, 1)[0] == 3, st(0x57, 1)); send(0x70, 0); send(0x70, 99); send(0x13, 5, 0, 0, 0);
         for (int k = 0; k < 8; k++) f.find(q[k], "exists").put(false); send(0x17, page);
     }
@@ -298,7 +301,39 @@ public class RunSequencer {
         return at;
     }
 
+    /** A new page for what Bitwig gives none: made from Move, filled by clicks in Bitwig. */
+    static void learn() {
+        List<FakeBitwig.Node> all = new ArrayList<>(); for (int p = 0; p < 4; p++) { String mine = "_" + p + ","; for (var e : dev.kids.entrySet()) if (e.getKey().startsWith("createCursorRemoteControlsPage") && e.getKey().contains(mine)) all.add((FakeBitwig.Node) e.getValue()); }
+        FakeBitwig.Node page = all.get(1); String[] with = { "Filter", "Page 1" }; int from = first(0); send(0x17, first(6)); f.log.clear();
+        send(0x7a, 1, 0); ok("Bitwig is asked for a new page", logged("createPresetPage") && !logged("isBeingMapped"), f.log);
+        f.find(all.get(0), "pageNames").put(with); SequencerTest.run(150); ok("Move goes there, and the first place waits for a click", st(0x56, 0)[0] == from + 1 && pageName().equals("Page 1") && st(0x56, 1)[0] == 0 && logged("getParameter[0].isBeingMapped=true"), st(0x56, 0), st(0x56, 1));
+        f.log.clear(); SequencerTest.run(1700); ok("it asks again after Escape in Bitwig", logged("getParameter[0].isBeingMapped=true") && !logged("=false"), f.log);
+        f.log.clear(); f.find(page, "getParameter[0]", "name").put("Macro 1"); f.find(page, "getParameter[0]", "exists").put(true); SequencerTest.run(150); ok("a click there, and the next place waits", st(0x56, 1)[0] == 1 && st(0x57, 0)[0] == 1 && logged("getParameter[1].isBeingMapped=true"), st(0x56, 1), f.log);
+        f.log.clear(); send(0x7a, 0); ok("enough: the page stays as it is", st(0x56, 1)[0] == 127 && logged("getParameter[1].isBeingMapped=false") && !logged("deleteObject") && pageName().equals("Page 1"), f.log);
+        f.find(page, "getParameter[0]", "exists").put(false); f.find(all.get(0), "pageNames").put(new String[] { "Filter" }); SequencerTest.run(150); f.log.clear();
+        send(0x7a, 1, 0); f.find(all.get(0), "pageNames").put(new String[] { "Page 1", "Filter" }); SequencerTest.run(150); ok("where another page stood, its old knobs do not count", st(0x56, 1)[0] == 127 && !logged("isBeingMapped"), f.log);
+        boolean was = f.find(rc, "getParameter[0]", "exists").value.equals(true); f.find(rc, "getParameter[0]", "exists").put(false); SequencerTest.run(150); ok("the new page may come first", st(0x56, 0)[0] == from && pageName().equals("Page 1") && st(0x56, 1)[0] == 0, st(0x56, 0));
+        f.log.clear(); send(0x7a, 0); ok("a page without a knob stays, for Bitwig cannot delete it", st(0x56, 1)[0] == 127 && logged("isBeingMapped=false") && !logged("deleteObject"), f.log);
+        Object[] rest = new Object[8]; for (int k = 1; k < 8; k++) { FakeBitwig.Node e = f.find(rc, "getParameter[" + k + "]", "exists"); rest[k] = Boolean.TRUE.equals(e.value); e.put(false); }
+        f.log.clear(); send(0x7a, 1, 0); SequencerTest.run(100); ok("started on it again, the tool goes on there", st(0x56, 0)[0] == from && st(0x56, 1)[0] == 0 && logged("getParameter[0].isBeingMapped=true") && !logged("createPresetPage"), f.log); send(0x7a, 0); for (int k = 1; k < 8; k++) f.find(rc, "getParameter[" + k + "]", "exists").put(rest[k]); f.find(rc, "getParameter[0]", "exists").put(was);
+        f.find(all.get(0), "pageNames").put(new String[] { "Filter" }); SequencerTest.run(150); send(0x7a, 1, 0); f.find(all.get(0), "pageNames").put(with); SequencerTest.run(150); f.log.clear(); send(0x17, first(6)); ok("another page on Move ends it", st(0x56, 1)[0] == 127 && logged("isBeingMapped=false"), f.log);
+        f.find(all.get(0), "pageNames").put(new String[] { "Filter" }); SequencerTest.run(150); f.log.clear(); send(0x7a, 1, 0); SequencerTest.run(3200); ok("Bitwig makes none", st(0x56, 1)[0] == 127 && !logged("deleteObject"), f.log);
+        String[] full = new String[SEEN]; Arrays.fill(full, "P"); f.find(all.get(0), "pageNames").put(full); SequencerTest.run(150); f.log.clear(); send(0x7a, 1, 0); ok("no page that Move could not show", !logged("createPresetPage"), f.log); send(0x7a, 1, 6); send(0x7a, 1); ok("nor one for the mix", !logged("createPresetPage"), f.log);
+        f.find(all.get(0), "pageNames").put(new String[] { "Filter" }); SequencerTest.run(150); send(0x17, from);
+    }
+
     /** An Organ: Bitwig's page "Envelope" repeats the drawbars, so ours stands there. */
+    /** Polymer names a page after each of its parts, and that is how its first page knows them. */
+    static void polymer() {
+        FakeBitwig.Node q = f.find(rc, "getParameter[0]"); Object[] was = { f.find(q, "name").value, f.find(q, "discreteValueCount").value, f.find(q, "discreteValueNames").value }; int page = st(0x56, 0)[0]; send(0x17, first(0));
+        String[][] sets = { { "Main", "Swarm", "Vowels", "ADSR" }, { "Perform", "SVF", "Phase-1" }, { "Main", "Envelope", "Fizz" }, { "Main", "Sine", "ADSR" } }, want = { { "Swarm", "Vowels" }, { "Phase-1", "SVF" }, { "", "Fizz" }, { "" } }; boolean right = true; StringBuilder got = new StringBuilder();
+        for (int i = 0; i < sets.length; i++) { f.find(rc, "pageNames").put(sets[i]); SequencerTest.run(150); String is = name(st(0x67, 0), 1); got.append(is).append('|'); right &= st(0x67, 0)[0] == 0 && is.equals(String.join("\n", want[i])); }
+        ok("the oscillator and the filter of a Polymer, also after another was chosen", right, got);
+        f.find(rc, "pageNames").put(new String[] { "Main", "Swarm", "Vowels" }); SequencerTest.run(150); send(0x17, first(6)); ok("nothing on the track's page", st(0x67, 0).length == 1, st(0x67, 0)); send(0x17, first(0));
+        f.find(q, "discreteValueCount").put(5); f.find(q, "discreteValueNames").put(new String[] { "i", "\u0268", "\u00f8", "\u0254", "\u0152" }); SequencerTest.run(100); ok("vowels are spelled so that Move can show them", name(st(0x58, 0), 0).equals("i\ni-\noe\naw\nOE"), name(st(0x58, 0), 0));
+        f.find(q, "discreteValueNames").put(was[2] == null ? new String[0] : was[2]); f.find(q, "discreteValueCount").put(was[1] == null ? 0 : was[1]); f.find(rc, "pageNames").put(new String[] { "Filter" }); SequencerTest.run(200); send(0x17, page);
+    }
+
     static void organ() {
         FakeBitwig.Node organ = (FakeBitwig.Node) dev.kids.entrySet().stream().filter(e -> e.getKey().startsWith("createSpecificBitwigDevice") && e.getKey().contains("f2dcfe9a")).findFirst().get().getValue(), attack = f.find(organ, "createParameter[ATTACK]"), release = f.find(organ, "createParameter[RELEASE]");
         List<FakeBitwig.Node> all = new ArrayList<>(); for (int p = 0; p < 5; p++) { String mine = "_" + p + ","; for (var e : dev.kids.entrySet()) if (e.getKey().startsWith("createCursorRemoteControlsPage") && e.getKey().contains(mine)) all.add((FakeBitwig.Node) e.getValue()); }
@@ -725,9 +760,11 @@ public class RunSequencer {
         send(0x16, 0, 0, 127, 127); ok("knob", (double) f.find(rc, "getParameter[0]", "value").value == 1.0);
         send(0x18, 12); ok("clip length set", (double) f.find(clip, "getLoopLength").value == 3.0 && st(0x53, 0)[1] == 12);
         send(0x13, 6, 0, 0, 0); ok("clear", note(6, 64) == null && flag(6) == 0);
+        ok("what Polymer, Filter+ and Sweep are made of, by their pages", SequencerTest.parts("Polymer", "Swarm", "SVF", "ADSR").equals(List.of("Swarm", "SVF")) && SequencerTest.parts("Polymer", "Low-pass MG").equals(List.of("", "Low-pass MG")) && SequencerTest.parts("Filter+", "Saturator", "Saturator", "Vowels", "LFO").equals(List.of("Saturator", "Vowels"))
+            && SequencerTest.parts("Sweep", "XP", "LFO", "Fizz").equals(List.of("", "XP", "Fizz")) && SequencerTest.parts("OSC", "FILTER").isEmpty());
         send(0x17, 1); ok("mix page", st(0x56, 0)[0] == 1 && flag(2) == 1);
         ok("nothing written to an empty step", f.log.stream().noneMatch(s -> s.startsWith("LOST")));
         f.log.clear(); send(0x1d, 0); send(0x1d, 1); ok("undo, redo", f.log.size() == 2 && f.log.get(0).endsWith(".undo") && f.log.get(1).endsWith(".redo"), f.log);
-        manyPages(); slices(); chords(); builds(); owns(); triggers(); arps(); organ(); drums(); patterns(); performance(); setup(); longClips(); arranger(); rack(); clicked(); remotes(); sides(); moving(); loops(); browser(); projects(); numbers();
+        manyPages(); slices(); chords(); builds(); owns(); triggers(); arps(); organ(); polymer(); learn(); drums(); patterns(); performance(); setup(); longClips(); arranger(); rack(); clicked(); remotes(); sides(); moving(); loops(); browser(); projects(); numbers();
     }
 }

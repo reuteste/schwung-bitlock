@@ -16,6 +16,7 @@ public class SequencerTest {
     public static int[] arranger() { return new int[] { seq.arranger().flags(), seq.arranger().left() }; }
     public static boolean launch() { return seq.launch(); }
     public static void chosen(int i) { seq.chosen(i); }
+    public static java.util.List<String> parts(String... pages) { return Modules.chosen(pages); }
     static final Map<Integer, int[]> state = new HashMap<>();
     public static void boot(Object host, Object track, Object bank, Runnable settle) {
         SequencerTest.settle = settle;

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.15.0
+
+- **Polymer**: each of its ten oscillators and ten filters has its own picture. The first page shows the oscillator, the sub, the filter and the three levels. Before, every filter looked like the same low-pass, and only Union had a wave.
+- **Poly Grid, FX Grid and Note Grid**: the wires are gone, as Bitwig does not say how a patch is wired. Oscillators and filters have the same pictures as in Polymer, pages you mixed yourself show dials.
+- **Filter+ and Sweep**: the first page shows the filters that are in them and the LFO. Sweep also shows how its two filters are connected: side by side, one into the other, or only the first.
+- **Waveshapers have pictures**, each with its own curve and what it does to a wave: Distortion, Hard Clip, Wavefolder, Push, Heat, Howl, Shred, Soar, Quantizer, Chebyshev, Diode, Rectifier and Saturator. Bitwig gives only Saturator a page. For the others, put the knob on a page of your own, see below.
+- **Modulators have pictures of their own**, on every device: 4-Stage, ADSR, AHDSR, Beat LFO, Classic LFO, Curves, LFO, Ramp, Random, Segments, Vector-4, Vector-8, Vibrato and XY. In the Grids also AD, AR, Pluck, S/H LFO, Follower RF, Mixer and Saturator. Before, most of them showed dials or the same small curve.
+- **Knob pages made from Move**: Shift + click the jog wheel, turn to `KNOB PAGE` and click. Then click knobs or buttons in Bitwig, and they go on the page one after the other. This brings the modulators and Grid modules to Move that Bitwig gives no page. A page left empty can be filled later the same way.
+- **Up to 32 pages of a device**, before 16. Large Grid patches have more than 16, and their last modules were missing.
+- **Macros without a name** are now called `KNOB 1` to `KNOB 8`. Before, nothing stood below them. Macros you named keep their name.
+- The vowels of the filter Vowels can be read on Move.
+
 ## 0.14.0
 
 - **One version for Move**: Bitlock Standalone, which runs instead of Move's own software. The other one, which ran inside Schwung with Move's software behind it, is gone. If you have it, install `bitlock-standalone` and remove `bitlock` in Schwung Manager.

@@ -5,6 +5,7 @@ and knobs, and deletes the device again. It only works in a project called `LOCK
 
 - [DEVICES.md](DEVICES.md): the list to read
 - [devices.json](devices.json): the same with start value, centre, step count and option names
+- [modules.json](modules.json): the pages of single oscillators, filters and other modules in Polymer and the Grids, read on 2026-12-29 from presets, from Polymer itself, from all 43 modulators added to a device, and from pages made by clicking (waveshapers)
 
 Read on 2026-12-28 from Bitwig 6.2 Beta 3: 152 devices, 321 pages, 1971 knobs, none failed. The 29 devices with no page or
 with a repeated page were read again with long waits: same result.
@@ -17,6 +18,9 @@ with a repeated page were read again with long waits: same result.
 3. Copy `run/devices.json` here, then `node report.mjs` checks it and writes DEVICES.md. Change the date and version in
    `report.mjs` first.
 4. Remove the controller, `./build.sh remove`, close the project without saving.
+
+For modules there are more commands: `load` or `files` with the path of a preset, `read`, `page 2`, `knobs .5 - 1`, and for modulators
+`patch`, `clicked`, `lock`, `newpage`, `delpage` and `map`. `drop` deletes the whole test track. See `Patch.java`.
 
 ## What it showed
 

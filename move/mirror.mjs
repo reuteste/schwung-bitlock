@@ -29,6 +29,7 @@ export class Mirror {
         this.pattern = NONE; this.queued = NONE; this.patterns = Array(16).fill(0);
         this.rhythm = { len: 16, on: Array(STEPS).fill(false), head: NONE };   /* of Trigger mode */
         this.slices = null;   /* on the slice page: the lock on the first knob of each step, 0 for none */
+        this.learning = NONE;   /* the place on a new knob page that waits for a click in Bitwig */
         this.levels = null; this.tuner = null;   /* all faders, left and right each, 0 to 127, up to date for the eight that are shown; the note a Tuner hears */
         this.inside = { count: 0, names: [] };   /* layers of the container shown */
         this.rack = { view: 0, depth: 0, count: 0, failed: 0, title: "", items: [] };   /* view: 0 the track, 1 chains of a container, 2 devices in a chain */
@@ -71,6 +72,7 @@ export class Mirror {
             case T.HEAD: this.head = d[0]; this.headIn = d.length > 1 ? d[1] : d[0] === NONE ? NONE : 0; break;
             case T.TRIGGERS: if (i) this.rhythm.head = d[0]; else Object.assign(this.rhythm, { len: d[0], on: Array.from({ length: STEPS }, (_, x) => !!(d[1 + Math.floor(x / 7)] >> x % 7 & 1)) }); break;
             case T.PAGE: {   /* groups: the device of each page */
+                if (i) { this.learning = d[0]; break; }
                 const at = 3 + d[1] * 2, end = at + (d[at - 1] & 63), groups = []; for (let k = 2; k < at - 1; k += 2) for (let p = 0; p < d[k + 1]; p++) groups.push(d[k]);
                 this.page = { index: d[0], count: groups.length, groups, device: text(d.slice(at, end)), name: text(d.slice(end)), off: !!(d[at - 1] & 64) }; break;
             }
@@ -86,7 +88,7 @@ export class Mirror {
                 if (i) { (i < 5 ? b.rows : b.filters)[i < 5 ? i - 1 : i - 5] = { on: !!(d[0] & 1), chosen: !!(d[0] & 2), name: text(d.slice(1)) }; break; }
                 if (d[0]) Object.assign(b, { open: true, total: three(1), at: three(4), type: text(d.slice(7)) }); else b.open = false; break;
             }
-            case T.PARAM: if (i < KNOBS) this.params[i] = d[0] ? { exists: true, loose: d[0] === 3, count: d[1], value: wide(d, 2) / 16383, text: text(d.slice(5, 5 + d[4])), name: text(d.slice(5 + d[4])) } : noParam(); break;
+            case T.PARAM: if (i < KNOBS) this.params[i] = d[0] ? { exists: true, loose: d[0] === 3, count: d[1], value: wide(d, 2) / 16383, text: text(d.slice(5, 5 + d[4])), name: text(d.slice(5 + d[4])) || "Knob " + (i + 1) } : noParam(); break;
             case T.OPTIONS: if (i < KNOBS) this.options[i] = lines(d); break;
             case T.LOCKED_AT: for (let k = 0; k < KNOBS; k++) for (let x = 0; x < STEPS; x++) this.lockedAt[k][x] = !!(d[k * 10 + Math.floor(x / 7)] >> x % 7 & 1); break;
             case T.SLICES: if (i > 3) break; if (!d.length) { this.slices = null; break; } this.slices ??= Array(STEPS).fill(0); for (let k = 0; k < 16; k++) this.slices[i * 16 + k] = (wide(d, k * 2) - 8192) / 8191; break;

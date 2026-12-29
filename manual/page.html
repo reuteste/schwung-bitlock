@@ -304,15 +304,27 @@ Delete | In the search, **Delete**, or **Shift** + **Delete** | Takes away the l
 <h3 id="remotes">Remotes of the track and the project</h3>
 <p>Bitwig can keep knobs of different devices together on pages of their own: track remotes for one track, project remotes for the whole project. Make these pages in Bitwig, in the panels to the left of the first device. On Move they come after the page of the track. The project's pages are the same on every track.</p>
 <p>They turn, lock, record and go into sound scenes like all other knobs. A lock is heard only if the knob's device is on the same track as the step, as Bitwig sends a note's locks nowhere else. If you lock a project remote for the first time, Move says so: `ONLY ON THIS TRACK`.</p>
+<h3 id="modules">Polymer and the Grids</h3>
+<p>Each oscillator and each filter of Polymer has its own picture. Its first page shows which two are chosen, with the sub below the oscillator and the levels on the right: oscillator, sub and noise. You choose oscillator and filter in Bitwig.</p>
+<p>In Poly Grid, FX Grid and Note Grid the same modules have the same pictures. Pages you mixed yourself usually show dials. Bitwig does not tell Move which wavetable is loaded or what you drew in Scrawl, so these pictures only stand for the kind of oscillator.</p>
 <h3 id="clicked">Any knob in Bitwig</h3>
 <p>Click a knob in Bitwig with the mouse, and it is on the page `CLICKED`, the last one of every track. This works for any knob of any device, also for those on no Remote Controls page. In a plug-in's own window it works if the plug-in tells Bitwig about the knob.</p>
+<p>It also works for macros and other knobs of modulators. A macro without a name in Bitwig is called `KNOB 1` to `KNOB 8` here. Buttons of modulators do not come to this page. Put them on a <a href="#newpage">page of their own</a> instead.</p>
 {{do
 Knobs | On `CLICKED`, turn a **knob** | Turns it and keeps it on this page. The next one you click in Bitwig comes beside it, up to eight.
 Knobs | On `CLICKED`, hold a **step**, turn a **knob** | Locks it, if the knob belongs to this track.
 Delete | On `CLICKED`, hold **Delete**, touch a **knob** | Lets it go again. If it has locks in this clip, the first touch clears those.
 }}
+<h3 id="newpage">A new page for modulators and Grid modules</h3>
+<p>Bitwig gives many modulators and Grid modules no knob page, and Move can only show what is on a page. So make one from Move, with a click for each knob.</p>
+{{do
+Shift | **Shift** + click the **jog wheel**, turn to `KNOB PAGE`, click | Makes a new page in the device you see.
+Knobs | While Move waits, click up to eight **knobs or buttons** in Bitwig with the mouse | Each goes on the next knob of the page. Move says which one it waits for.
+Jog wheel | Click the **jog wheel** | Ends it. The page stays in the device and is saved with your project.
+}}
+<p>It works for macros, buttons, LFOs and every module of a Grid. In the list of devices, a click on a device without knobs starts it too. Move shows 32 pages of a device. Waveshapers such as Heat or Shred show their picture there.</p>
 <p>On the page of Bitwig's Tuner the screen shows the note you play, and how far it is off.</p>
-</div><div class="stackd">{{screen inside/six | Inside a drum machine: a list of its pads}}<p class="small">Inside a Drum Machine.</p>{{screen browser/presets | The browser with presets and two filters}}{{screen browser/filter | The seven filters of the browser}}{{screen search/rev | Search: rev finds four devices}}{{screen devices/track remotes | The list of devices: after the devices the track, its remotes, those of the project, and the clicked knobs}}<p class="small">After the devices: the track, its remotes, the project's, and clicked knobs.</p>{{screen devices/carried by one | The list of devices, one is carried along the chain}}<p class="small">A device is carried one place further.</p>{{screen clicked/two kept, one follows | Three knobs clicked in Bitwig}}<p class="small">Two knobs are kept, the third is the one clicked last.</p>{{screen tuner/flat | The tuner shows an E that is 18 cents flat}}</div></div>
+</div><div class="stackd">{{screen inside/six | Inside a drum machine: a list of its pads}}<p class="small">Inside a Drum Machine.</p>{{screen browser/presets | The browser with presets and two filters}}{{screen browser/filter | The seven filters of the browser}}{{screen search/rev | Search: rev finds four devices}}{{screen devices/track remotes | The list of devices: after the devices the track, its remotes, those of the project, and the clicked knobs}}<p class="small">After the devices: the track, its remotes, the project's, and clicked knobs.</p>{{screen module/polymer | The first page of Polymer: a wavetable, a sub and the filter Rasp}}{{screen module/wavetable | The page of a wavetable oscillator}}{{screen module/vowels | The filter Vowels between two vowels}}<p class="small">Polymer with a wavetable and the filter Rasp, the page of a wavetable, and the filter Vowels.</p>{{screen module/sweep | The first page of Sweep: the filter XP goes into the filter Fizz, beside them the LFO}}{{screen module/heat | The waveshaper Heat: its curve, and a wave before and after}}<p class="small">Sweep with its two filters, one into the other. Below, the waveshaper Heat of a Filter+ on a page of your own.</p>{{screen devices/carried by one | The list of devices, one is carried along the chain}}<p class="small">A device is carried one place further.</p>{{screen clicked/two kept, one follows | Three knobs clicked in Bitwig}}<p class="small">Two knobs are kept, the third is the one clicked last.</p>{{screen tuner/flat | The tuner shows an E that is 18 cents flat}}</div></div>
 </div></section>
 
 <section id="slices"><div class="in"><h2>Slices</h2>
@@ -446,7 +458,9 @@ Shift | **Shift** + **step 7** | Swing. Knob 1 is for this clip. Amount, rate an
 <tr><td>`LET GO FIRST`</td><td>You hold a step, and the next 16 steps are among another 64. Let go of the step, then press the arrow.</td></tr>
 <tr><td>`SHIFT+PLAY TO HEAR IT`</td><td>The recording is in the arranger, but the tracks still play their clips. **Shift** + **Play** changes over.</td></tr>
 <tr><td>`NO DEVICE HERE`</td><td>The page belongs to the track, the project or clicked knobs, so there is nothing to switch off. Turn to a page of the device.</td></tr>
-<tr><td>`NO KNOB PAGES`<br>`NO KNOBS, ADD IN BITWIG`</td><td>The device has no Remote Controls page. Make one in Bitwig.</td></tr>
+<tr><td>`NO KNOBS, CLICK TO ADD`</td><td>The device has no Remote Controls page. Click the **jog wheel** to <a href="#newpage">make one</a>.</td></tr>
+<tr><td>`32 PAGES AT MOST`</td><td>Move shows 32 pages of a device. A new one would be behind them.</td></tr>
+<tr><td>`THE PAGE STAYS EMPTY`</td><td>You ended the new page before a knob was on it. Start `KNOB PAGE` on it again to go on, or delete it in Bitwig.</td></tr>
 <tr><td>`EMPTY: FILL IN BITWIG`</td><td>Move cannot put the first device into this slot. Do it in Bitwig, then go on from Move.</td></tr>
 <tr><td>`NO INPUT TO ARM`</td><td>Bitwig arms only tracks that have an input. Most effect tracks and the master have none. Choose one for the track in Bitwig.</td></tr>
 <tr><td>`TRACK HAS NO INPUT`</td><td>The audio track has nothing to record. Choose its input in Bitwig, in the track's inspector.</td></tr>
@@ -471,7 +485,7 @@ Shift | **Shift** + **step 7** | Swing. Knob 1 is for this clip. Amount, rate an
 <section id="limits"><div class="in"><h2>Limits</h2>
 <ul><li>64 tracks, 16 patterns, and 256 steps per clip. The mixer also has the first seven effect tracks and the master.</li>
 <li>Effect tracks can be made and mixed, but not selected on Move. Group tracks can only be made in Bitwig.</li>
-<li>Six devices per chain, three in a drum pad, with up to 16 pages each. Eight pages of track remotes, eight of project remotes. 126 pages per track. 16 layers per container.</li>
+<li>Six devices per chain, three in a drum pad, with up to 32 pages each. Eight pages of track remotes, eight of project remotes. 126 pages per track. 16 layers per container.</li>
 <li>A lock needs a note on its step, and reaches only devices on its own track. A drum's lock reaches only devices inside its pad.</li>
 <li>Locks inside a container light the steps, and are copied with a step, only while this container is open on Move.</li>
 <li>Sound scenes and the number of slices belong to the device's place in the chain. After adding a device before others, moving or removing one, set them again.</li>

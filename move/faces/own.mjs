@@ -142,6 +142,13 @@ const options = (s, _, i) => {
     s.dots(66, 24, 27, 3); if (i.motion) { s.curve(66, 92, (u) => 24 - 9 * Math.sin(u * TAU)); s.round(70, 13, 5, 5); } else { s.rect(66, 24, 27, 1); s.round(77, 22, 5, 5); }
     for (let k = 0; k < 5; k++) { const h = [15, 24, 9, 19, 5][k]; if (i.levels) s.rect(98 + k * 6, BOT - h, 4, h + 1); else s.dots(98 + k * 6, BOT, 4, 2); }
 };
+/* a knob on the computer's screen, clicked, goes to a place on the page */
+const learn = (s, _, i) => {
+    s.box(0, 11, 46, 26); s.rect(0, 15, 46, 1); s.ring(17, 26, 6); s.line(17, 26, 21, 22); s.dots(29, 21, 12, 2); s.dots(29, 25, 9, 2); s.dots(29, 29, 12, 2);
+    for (let k = 0; k < 9; k++) s.rect(20, 27 + k, Math.min(k + 1, 9 - Math.max(0, k - 6) * 3), 1); s.line(19, 26, 19, 37, 1, 0); s.line(20, 26, 29, 35, 1, 0);
+    for (let x = 51; x < 65; x += 3) s.px(x, 24); s.line(63, 21, 66, 24); s.line(63, 27, 66, 24);
+    for (let k = 0; k < 8; k++) { const x = 72 + k % 4 * 15, y = k < 4 ? 11 : 25; if (k) s.round(x, y, 11, 11), s.rect(x + 1, y + 1, 9, 9, 0), s.dots(x + 3, y + 5, 6, 2); else { s.round(x, y, 11, 11); s.line(x + 5, y + 5, x + 8, y + 2, 1, 0); } }
+};
 /* a fader, the place between the speakers, and a bar for each send */
 const track = (s, v, i) => {
     if (s.ghost) { s.dots(4, BOT - v.k0 * 26, 18, 2); s.vdots(38 + v.k1 * 38, 13, 18, 2); for (let k = 2; k < 8; k++) if (v["k" + k] !== undefined) s.dots(90 + (k - 2) * 6, BOT - v["k" + k] * 26, 5, 2); return; }
@@ -151,6 +158,6 @@ const track = (s, v, i) => {
 };
 const page = (id, draw) => ({ id: "own-" + id, at: {}, knows: true, draw });
 export const OWN = { trig: page("trig", trig), repeat: page("repeat", repeat), expression: page("expression", expression), tempo: page("tempo", tempo), swing: page("swing", swing), keys: page("keys", keys), quantize: page("quantize", quantize), shape: page("shape", shape),
-    record: page("record", record), pads: page("pads", padMode), velocity: page("velocity", velocity), generate: page("generate", generate), options: page("options", options), arp: page("arp", arp), loop: page("loop", loop), clip: page("clip", clip) };
+    record: page("record", record), pads: page("pads", padMode), velocity: page("velocity", velocity), generate: page("generate", generate), options: page("options", options), learn: page("learn", learn), arp: page("arp", arp), loop: page("loop", loop), clip: page("clip", clip) };
 /* the track's own page; sends have names of their own, so knobs count by place */
 export const trackFace = (names) => { const at = {}; names.forEach((n, k) => { if (n) at["k" + k] = k; }); return "k0" in at && "k1" in at ? { id: "own-track", at, labels: ["VOL"], draw: track } : null; };

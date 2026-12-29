@@ -6,6 +6,7 @@ import com.bitwig.extension.controller.ControllerExtensionDefinition;
 import com.bitwig.extension.controller.api.*;
 import java.text.Normalizer;
 import java.util.HexFormat;
+import java.util.Map;
 
 /** Connection, tracks, transport and pads. The sequencer is in Sequencer. */
 public class BitlockExtension extends ControllerExtension implements Link.Commands {
@@ -106,8 +107,13 @@ public class BitlockExtension extends ControllerExtension implements Link.Comman
     private static long now() { return System.nanoTime() / 1_000_000; }
     private static int b7(float v) { return Math.round(Math.max(0, Math.min(1, v)) * 127); }
 
+    /** The vowels of the filter "Vowels" in phonetic letters, and how they are written on Move: e- is an e with a stroke. */
+    private static final Map<String, String> VOWELS = Map.ofEntries(Map.entry("ɪ", "I"), Map.entry("ʏ", "Y"), Map.entry("ɨ", "i-"), Map.entry("ʉ", "u-"), Map.entry("ɯ", "uu"), Map.entry("ø", "oe"), Map.entry("ɘ", "e-"), Map.entry("ɵ", "o-"), Map.entry("ɣ", "ov"), Map.entry("ɤ", "ov"), Map.entry("ə", "uh"), Map.entry("ɛ", "eh"),
+        Map.entry("œ", "oeh"), Map.entry("ɜ", "er"), Map.entry("ɞ", "or"), Map.entry("ʌ", "ah"), Map.entry("ɔ", "aw"), Map.entry("æ", "ae"), Map.entry("ɐ", "ar"), Map.entry("Œ", "OE"), Map.entry("ɶ", "OE"), Map.entry("ɑ", "aa"), Map.entry("ɒ", "ao"));
+
     /** Move's font is ASCII: "Bässe" becomes "Basse", anything else unknown "?". */
     static byte[] ascii(String s, int max) {
+        s = VOWELS.getOrDefault(s, s);
         String t = Normalizer.normalize(s.replace("ß", "ss"), Normalizer.Form.NFD).replaceAll("\\p{M}", "");
         byte[] b = new byte[Math.min(max, t.length())];
         for (int i = 0; i < b.length; i++) { char c = t.charAt(i); b[i] = (byte) (c >= 32 && c < 127 ? c : '?'); }

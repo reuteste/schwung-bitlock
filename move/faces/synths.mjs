@@ -2,7 +2,8 @@
 import { BOT, MID, TAU, TOP, clamp, frac, noise } from "../canvas.mjs";
 import { filterCurve } from "./filters.mjs";
 export const pick = (v, n) => Math.round(v * (n - 1));
-const R = Math.round, saw = (p) => 1 - 2 * p, tri = (p) => p < .5 ? 4 * p - 1 : 3 - 4 * p;
+export const saw = (p) => 1 - 2 * p, tri = (p) => p < .5 ? 4 * p - 1 : 3 - 4 * p;
+const R = Math.round;
 /* a phase that runs fast first and slow later, bent at k */
 export const bend = (p, k) => { k = clamp(k, .04, .96); return p < k ? p / k / 2 : .5 + (p - k) / (1 - k) / 2; };
 
@@ -17,18 +18,8 @@ function osc(s, v) {
 }
 const oscAt = (n, p) => ({ pitch: `Osc${n}Pitch`, sync: `Sync${n}`, uni: `Uni${n}`, pan: p, shape: `Shape${n}`, pw: `PW${n}`, sub: `Sub${n}`, subpw: `Sub PW${n}` });
 /* three levels standing on the floor, with a letter under each */
-function levels(s, x, list) { list.forEach(([t, l], i) => { const X = x + i * 9, h = R(l * 18); if (s.ghost) return s.dots(X, 30 - h, 7, 2); s.dots(X, 30, 7, 2); s.rect(X, 30 - h, 7, h); s.text(X, 33, t, { w: 8 }); }); }
+export function levels(s, x, list) { list.forEach(([t, l], i) => { const X = x + i * 9, h = R(l * 18); if (s.ghost) return s.dots(X, 30 - h, 7, 2); s.dots(X, 30, 7, 2); s.rect(X, 30 - h, 7, h); s.text(X, 33, t, { w: 8 }); }); }
 const mixAndFilter = (mode) => (s, v) => { filterCurve(s, 0, 92, mode, v.freq, v.reso, v.drive); levels(s, 100, [["1", Math.min(1, 2 - v.mix * 2)], ["2", Math.min(1, v.mix * 2)], ["N", v.noise]]); if (!s.ghost) s.vdots(96); };
-
-const SUBS = [(p) => Math.sin(p * TAU), (p) => p < .5 ? Math.sin(p * TAU) * 2 - 1 : -1, tri, (p) => p < .5 ? 1 : -1, (p) => p < .25 ? 1 : -1, saw];
-function polymer(s, v) {
-    const w = SUBS[pick(v.wave, 6)], n = 4 / 2 ** pick(v.oct, 3), a = 3 + v.sub * 9;
-    s.curve(0, 90, (u) => MID - w(frac(u * n)) * a, null); levels(s, 100, [["O", 1 - v.sub], ["S", v.sub], ["N", v.noise]]); if (!s.ghost) { s.dots(0, 23, 91); s.vdots(95); }
-}
-function union(s, v) {
-    const sum = Math.max(.3, v.pulse + v.saw + v.tri), w = (p) => { p = frac(p); return ((p < .05 + v.pw * .9 ? 1 : -1) * v.pulse + saw(p) * v.saw + tri(p) * v.tri) / sum; }, n = 3 * 2 ** ((v.pitch - .5) * 2), d = (v.detune - .5) * .6;
-    s.curve(0, 127, (u) => MID - w(u * n) * 12); if (s.ghost) return; if (Math.abs(d) > .02) s.dotted(0, 127, (u) => MID - w(u * n + d) * 12); s.dots(0, 23, 128);
-}
 
 /* one box per operator, solid when it is on, with its modulation below; the wave shows how rough the sum gets */
 function fm(s, v) {
@@ -47,7 +38,7 @@ const four = (a, b) => Object.fromEntries([1, 2, 3, 4].map((i) => [a + i, b.repl
 
 /* Phase-4: the oscillator as a circle. Shape opens the slice, modulation dents the rim, a thicker line pushes harder */
 const phaseWave = (v, fb = 0) => (u) => { const q = frac(u * 2), form = v.form ?? 0; return MID - Math.sin(bend(q, v.shape) * TAU + Math.sin(q * TAU * R(1 + form * 6)) * v.mod * 2 + fb) * 11; };
-function push(s, letters, amounts, x1, y1, gap) {
+export function push(s, letters, amounts, x1, y1, gap) {
     letters.forEach((n, i) => {
         const step = 28 / letters.length, y = 10 + step * (i + .5), a = amounts[i], h = R(a * 4);
         if (a > .02) for (let j = 0; j <= h; j++) s.line(12, y + j - h / 2, x1, y1 + i * gap + j - h / 2); else s.dots(12, y, x1 - 14);
@@ -100,12 +91,10 @@ export default [
     { on: "Polysynth", at: oscAt(1, "Osc1 Pan"), draw: osc }, { on: "Polysynth", at: oscAt(2, "Osc2Pan"), draw: osc },
     { on: "Polysynth", at: { mix: "1/2 Mix", noise: "Noise", freq: "HPF Freq", reso: "HPF Reso" }, may: { drive: "Drive" }, draw: mixAndFilter("H2") },
     { on: "Polysynth", at: { mix: "1/2 Mix", noise: "Noise", freq: "Filt Freq", reso: "Reso" }, may: { drive: "Drive" }, draw: mixAndFilter("L4") },
-    { on: "Polymer", at: { sub: "Osc/Sub", oct: "Octave", wave: "Waveform", noise: "Oscs/Noise" }, draw: polymer },
-    { on: "Polymer", at: { pulse: "Pulse %", pw: "PW", saw: "Saw %", tri: "Tri %", pitch: "Pitch", detune: "Detune" }, draw: union },
     { on: "FM-4", at: { ...four("m", "OP# Mod"), ...four("on", "OP# On") }, draw: fm }, { on: "FM-4", at: four("m", "# Mod%"), draw: fm }, { on: "FM-4", at: four("l", "# Level"), draw: fm },
     { on: "Phase-4", at: { shape: "Shape", mod: "Mod.", freq: "Filt Freq", reso: "Filt Reso" }, may: { amt: "F. Env" }, draw: phaseMain }, ...[..."RBYM"].map(phaseAt),
     { on: "Phase-4", at: { r: "R?Filt%", b: "B?Filt%", y: "Y?Filt", m: "M?Filt%" }, draw: intoFilter }, { on: "Phase-4", at: { r: "R Mix", b: "B Mix", y: "Y Mix", m: "M Mix" }, draw: voices },
     { on: "Organ", at: { ...BARS }, wide: ["SUB", "5TH", "1ST", "8TH", "12", "15", "17", "19"], draw: organ }, { on: "Organ", at: { attack: "Attack", release: "Release" }, draw: swell },
     { on: "Sampler", at: { speed: "Speed", start: "Start" }, may: { offs: "? Offset", len: "? Len" }, draw: sampler },
-    { on: "Polysynth|Polymer|FM-4|Phase-4|Organ|Sampler|Poly Grid", at: { rate: "Rate", shape: "Waveshape", delay: "Delay", fade: "Fade-in", amount: "Amount" }, draw: vibrato },
+    { on: "Polysynth|Polymer|FM-4|Phase-4|Organ|Sampler|Poly Grid|FX Grid|Note Grid", at: { rate: "Rate", shape: "Waveshape", delay: "Delay", fade: "Fade-in", amount: "Amount" }, draw: vibrato },
 ];

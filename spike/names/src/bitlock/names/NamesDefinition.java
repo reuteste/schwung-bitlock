@@ -13,8 +13,8 @@ public class NamesDefinition extends ControllerExtensionDefinition {
     @Override public int getRequiredAPIVersion() { return 26; }
     @Override public String getHardwareVendor() { return "Generic"; }
     @Override public String getHardwareModel() { return "Device Names"; }
-    @Override public int getNumMidiInPorts() { return 0; }
+    @Override public int getNumMidiInPorts() { return 1; }
     @Override public int getNumMidiOutPorts() { return 0; }
-    @Override public void listAutoDetectionMidiPortNames(AutoDetectionMidiPortNamesList l, PlatformType p) { }
+    @Override public void listAutoDetectionMidiPortNames(AutoDetectionMidiPortNamesList l, PlatformType p) { l.add(new String[] { "Bitlock Names Test" }, new String[0]); }
     @Override public ControllerExtension createInstance(ControllerHost host) { return new Names(this, host); }
 }

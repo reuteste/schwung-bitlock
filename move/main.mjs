@@ -8,7 +8,7 @@ import { Link, T, V } from "./link.mjs";
 import { Mirror, NONE, KNOBS, STEPS, LONG, TRACKS, STRIPS, MASTER, hiLo, to14, amount14 } from "./mirror.mjs";
 import { MODES, modeOf } from "./modes/index.mjs";
 import { scaleOf } from "./modes/melodic.mjs";
-import { header, touchHeader, picturePage, emptyPage, chainPage } from "./look.mjs"; import { iconOf, fullName } from "./icons.mjs"; import { OWN, trackFace } from "./faces/own.mjs";
+import { header, touchHeader, picturePage, emptyPage, chainPage } from "./look.mjs"; import { ICONS, iconOf, fullName } from "./icons.mjs"; import { OWN, trackFace } from "./faces/own.mjs";
 import { mixerPage, crossPage, typePage, levelBars, tunerPage, clipsPage, tracksPage, lengthPage, countPage, chordPage, listPage, filterLine, filterPage, connectPage, fadeHeader } from "./screens.mjs";
 import { shortName, shortNames, shortOption, startOf } from "./names.mjs";
 import { UsbSound, OFF } from "./usbsound.mjs";
@@ -107,7 +107,7 @@ const OPTS = [
     { id: V.STILL, not: true, label: "MOTION", name: "Moving Pictures", def: 1, min: 0, max: 1, q: 1, options: ONOFF },
     { id: V.NO_LEVELS, not: true, label: "LEVELS", name: "Level Meters", def: 1, min: 0, max: 1, q: 1, options: ONOFF },
 ];
-const FILTERS = ["CATEGORY", "CREATOR", "TAG", "LOCATION", "DEVICE", "FILE TYPE", "COLLECTION"], MIX = 6, CLICKED = 7, REMOTES = 8, GLOBAL = 9, SLOT = 64, FILTER_TURN = 12, PITCH_TURN = 8, DEVICES = 6;
+const FILTERS = ["CATEGORY", "CREATOR", "TAG", "LOCATION", "DEVICE", "FILE TYPE", "COLLECTION"], MIX = 6, CLICKED = 7, REMOTES = 8, GLOBAL = 9, SLOT = 64, FILTER_TURN = 12, PITCH_TURN = 8, DEVICES = 6, MOST = 32;
 /* pages of the mixer after the sends: the side of the crossfader each track is on, and the stems of the project in place of tracks */
 const SIDES = 8, STEMS = 9;
 /* the keyboard on the pads, from the top left; numbers are on the steps */
@@ -149,7 +149,8 @@ const link = new Link((p) => move_midi_external_send(p), (type, i, d) => {
     if (m.apply(type, i, d)) { ui.cursor = m.placeOf(m.sel); dropHold(); guess.clear(); knobs.clear(); sets.clear(); drafts.clear(); ui.picker = -1; ui.newTrack = -1; ui.wantPage = -1; ui.lenTo = 0; ui.spage = 0; }
     if (type === T.STEPS && !rhythmic()) for (const [x, g] of guess) if (x >> 4 === i && !!(m.flags[x] & 1) === g.on) guess.delete(x);
     if (type === T.TRIGGERS && !i && rhythmic()) for (const [x, g] of guess) if (m.rhythm.on[x] === g.on) guess.delete(x);
-    if (type === T.PAGE && m.page.index === ui.wantPage) ui.wantPage = -1;
+    if (type === T.PAGE && !i && m.page.index === ui.wantPage) ui.wantPage = -1;
+    if (type === T.PAGE && i) learned();
     if (type === T.RACK) rackMoved();
     if (type === T.TRACK && ui.panel === S_MIXER && named().join() !== ui.named) showMixer();   /* a group was folded */
     if (type === T.MIXER && i === ui.arming?.i && m.mixer.tracks[i].arm) { ui.arming = null; toast("ARM ON " + stripName(i)); }
@@ -487,7 +488,7 @@ function knobTurn(k, d) {
     }
     if (ui.panel >= 0) return panelTurn(k, d, fine);
     if (ui.tools >= 0) {
-        const list = ui.tools ? OPTS : GEN, F = list[k]; if (!F) return;
+        const list = [GEN, OPTS, []][ui.tools], F = list[k]; if (!F) return;
         if (ui.tools) { const v = d > 0 ? 1 : 0; if (option(F) !== v) setNow(F.id, F.not ? 1 - v : v); }
         else ui.gen[k] = clamp(ui.gen[k] + d * fine * Math.max(TURN * 2 * (F.max - F.min), F.max < 10 ? .05 : .2), F.min, F.max);
         return;
@@ -515,11 +516,26 @@ function generate() {
     if (rhythmic()) { link.cmd(T.RHYTHM, [2, ...bits]); return toast(on.filter(Boolean).length + " TRIGGERS SET"); }
     ui.shaped = null; link.cmd(T.GENERATE, [stepNote(), g[4], g[5] ? g[5] - 1 : NONE, g[6], ...hiLo(Math.floor(Math.random() * 16384)), ...bits]); toast(on.filter(Boolean).length + " TRIGS WRITTEN");
 }
+/* a page of your own for what Bitwig gives none: Bitwig makes it on the device shown, then each knob clicked there takes the next place. An empty page that is shown is used first */
+const learning = () => m.learning < KNOBS;
+function learn(n = m.page.groups[m.page.index]) {
+    if (learning()) return link.cmd(T.LEARN, [0]);
+    const full = n === REMOTES || n === GLOBAL ? 8 : MOST; if (!m.track || n === undefined || n === MIX || n === CLICKED) return toast("CHOOSE A DEVICE FIRST");
+    if (m.page.groups.filter((x) => x === n).length >= full && (n !== m.page.groups[m.page.index] || m.params.some((p) => p.exists))) return toast(full + " PAGES AT MOST");
+    flushKnobs(); ui.learnt = NONE; link.cmd(T.LEARN, [1, n]);
+}
+/* Bitwig says which place waits for a click, or that it is over */
+function learned() {
+    const was = ui.learnt; ui.learnt = m.learning; if (was === undefined) return;
+    if (learning()) { if (was === NONE) { ui.tools = ui.picker = -1; toast("CLICK KNOBS IN BITWIG"); } else toast(`KNOB ${m.learning} IS ON THE PAGE`); }
+    else if (was < KNOBS) toast(m.params.some((p) => p.exists) ? "PAGE SAVED IN BITWIG" : "THE PAGE STAYS EMPTY"); else toast("BITWIG MADE NO PAGE");
+    if (!learning()) ui.learnt = undefined;
+}
 function jogTurn(d) {
     if (m.browser.open) { ui.typing = false; link.cmd(T.BROWSER_CMD, [2, 64 + d * (btn.has(C.MoveShift) ? 10 : 1)]); return; }
     if (ui.newTrack >= 0) { ui.newTrack = clamp(ui.newTrack + d, 0, 2); return; }
     if (ui.menu && !holding() && ui.picker < 0) { ui.menuUsed = true; return ui.menu === M_CLIPS ? toRows(m.group + d) : toLine(ui.cursor + d); }
-    if (ui.tools >= 0 && !holding()) { ui.tools = clamp(ui.tools + d, 0, 1); return; }
+    if (ui.tools >= 0 && !holding()) { ui.tools = clamp(ui.tools + d, 0, 2); return; }
     if (ui.picker >= 0 && btn.has(C.MoveShift) && (ui.carry || inFront())) return carry(d);
     if (ui.picker >= 0) { ui.picker = clamp(ui.picker + d, 0, Math.max(0, listed().length - 1)); ui.onAdd = !!listed()[ui.picker]?.add; return; }
     if (btn.has(C.MoveLoop)) return lenBy(d);
@@ -546,7 +562,7 @@ function pick() {
         return;
     }
     const i = m.page.groups.indexOf(x.number);
-    if (i < 0) { toast("NO KNOB PAGES"); return; }
+    if (i < 0) return x.off ? toast("NO KNOB PAGES") : learn(x.number);   /* the Note Grid, for one, has none of its own */
     ui.picker = -1; setPage(i);
 }
 /* a device of the list, which something can go in front of: not + ADD, the track itself or a chain */
@@ -558,7 +574,8 @@ function jogClick() {
     if (ui.menu === M_TRACKS && !holding() && !btn.has(C.MoveShift)) return pickLine();
     if (!holding() && ui.picker >= 0) return pick();
     if (!holding() && btn.has(C.MoveShift)) { closePanel(); ui.tools = ui.tools < 0 ? 0 : -1; ui.picker = -1; ui.menu = 0; flushKnobs(); return; }
-    if (!holding() && ui.tools >= 0) { if (ui.tools === 0) generate(); return; }
+    if (!holding() && learning()) return learn();
+    if (!holding() && ui.tools >= 0) { if (ui.tools === 0) generate(); else if (ui.tools === 2) learn(); return; }
     if (panel() >= 0) return panelClick();
     if (!holding() && btn.has(C.MoveMute)) return turnDevice();
     if (holding()) { ui.used = true; flushEdits(); edits.clear(); ui.trigPage = (ui.trigPage + 1) % HELD.length; return; }
@@ -805,7 +822,7 @@ const contentIcon = (type, name) => /device|ger/i.test(type) ? iconOf(name) : /p
 const fit = (words) => { while (words.length > 1 && words.join(", ").length > 25) words.pop(); return words.join(", "); };
 function chainItem(x) {
     if (x.add) return { icon: "add", name: "ADD DEVICE", note: "FROM BITWIG'S BROWSER", add: true }; if (x.number === MIX) return { icon: "mix", name: "TRACK", note: "VOLUME, PAN AND SENDS" }; if (x.number === CLICKED) return { icon: "tool", name: "CLICKED", note: "KNOBS CLICKED IN BITWIG" }; if (x.number === REMOTES) return { icon: "knobs", name: "TRACK REMOTES", note: "THIS TRACK'S OWN KNOBS" }; if (x.number === GLOBAL) return { icon: "crown", name: "PROJECT REMOTES", note: "THE SAME ON EVERY TRACK" };
-    const n = m.page.groups.filter((g) => g === x.number).length, about = [x.off ? "OFF" : "", !x.knobs ? "NO KNOBS, ADD IN BITWIG" : n ? n + (n > 1 ? " PAGES" : " PAGE") : "", x.inside && x.knobs ? "MORE INSIDE" : ""];
+    const n = m.page.groups.filter((g) => g === x.number).length, about = [x.off ? "OFF" : "", !x.knobs ? "NO KNOBS, CLICK TO ADD" : n ? n + (n > 1 ? " PAGES" : " PAGE") : "", x.inside && x.knobs ? "MORE INSIDE" : ""];
     return { icon: iconOf(x.name, x.kind), name: fullName(x.name), note: fit(about.filter(Boolean)), off: x.off, inside: x.inside };
 }
 const laneName = () => (m.drum.name || noteName(m.drum.lane)).toUpperCase();
@@ -865,9 +882,10 @@ function drawTracks() {
 }
 /* the generator and the options */
 function drawTools() {
+    if (ui.tools === 2) return settings({ tab: number(), name: whose(), right: "KNOB PAGE", cells: [], face: OWN.learn, info: { name: m.page.device, icon: ICONS[iconOf(m.page.device, m.rack.items.find((x) => x?.name === m.page.device)?.kind)] }, index: 2, count: 3, footer: [["CLK", "NEW PAGE"], ["BACK", "CLOSE"]] });
     const list = ui.tools ? OPTS : GEN, value = (F, f) => ui.tools ? option(F) : quant(f, ui.gen[f], GEN), [hits, n, shift, random, spread, lock, depth] = ui.gen.map((v, f) => quant(f, v, GEN));
     settings({ tab: number(), name: whose(), right: ui.tools ? "OPTIONS" : "GENERATE", cells: list, value, show: words, face: ui.tools ? OWN.options : OWN.generate,
-        info: ui.tools ? { stay: m.absolute, free: m.free, motion: !m.values[V.STILL].v, levels: !m.values[V.NO_LEVELS].v } : { on: plan(hits, n, shift, random, STEPS).slice(0, n), spread, lock, depth }, index: ui.tools, count: 2, footer: ui.tools ? [["KNB", "SET"], ["BACK", "CLOSE"]] : [["KNB", "SET"], ["CLK", "WRITE"]] });
+        info: ui.tools ? { stay: m.absolute, free: m.free, motion: !m.values[V.STILL].v, levels: !m.values[V.NO_LEVELS].v } : { on: plan(hits, n, shift, random, STEPS).slice(0, n), spread, lock, depth }, index: ui.tools, count: 3, footer: ui.tools ? [["KNB", "SET"], ["BACK", "CLOSE"]] : [["KNB", "SET"], ["CLK", "WRITE"]] });
 }
 
 function draw() {
@@ -936,7 +954,7 @@ function draw() {
             else if (m.playing && !m.values[V.STILL].v && !(k === COUNT && slicePage()) && Math.abs(m.live[k] - p.value) > .004) mod[key] = real(k, m.live[k]);
         });
         page = { name: m.page.name, keys };
-        face = slicePage() ? slicePicture : flat[m.page.index] === MIX ? trackFace(names) : faceFor(m.page.device, names); if (!face) viz = smallFor(names);
+        face = slicePage() ? slicePicture : flat[m.page.index] === MIX ? trackFace(names) : faceFor(m.page.device, names, m.page.name); if (!face) viz = smallFor(names);
         /* Bitwig gives text for the base value only, so a lock reads as a percentage */
         const n = slices();
         show = (key, raw, where) => { const k = +key.slice(1), d = dec && dec[k], v = d ? d.value : raw; if (slicePage() && (k === COUNT || k === SLICE && n)) return k === COUNT ? "" + (n || "OFF") : sliceAt(v, n) + (where === "header" ? " OF " + n : ""); return list[k] ? (where === "header" && !d && Math.round(v) === real(k, m.params[k].value) && !/^(true|false)$/.test(m.params[k].text) && m.params[k].text) || (list[k][Math.round(v)] ?? null) : d ? Math.round(v * 100) + "%" : m.params[k].text; };
@@ -947,6 +965,7 @@ function draw() {
     const top = () => { const t = movyHeaderFor(o); if (t.inverted) touchHeader(ctx, t.left, t.right); else if (scene) fadeHeader(ctx, tab, morph ? morph.v : m.scenes.morph, label); else header(ctx, tab, middle, right); };
     if (!chain.length && m.tuner && heardAt && !h) { top(); tunerPage(ctx, { ...ear, index: at, count: o.pageCount, groups }); }
     else if (!chain.length && m.tuner) { top(); emptyPage(ctx, { icon: iconOf("Tuner"), index: at, count: o.pageCount, groups, note: "PLAY A NOTE" }); }
+    else if (!chain.length && learning()) { top(); emptyPage(ctx, { icon: "tool", index: at, count: o.pageCount, groups, note: "CLICK A KNOB IN BITWIG" }); }
     else if (!chain.length && clickedPage()) { top(); emptyPage(ctx, { icon: "tool", index: at, count: o.pageCount, groups, note: "CLICK A KNOB IN BITWIG" }); }
     else if (!chain.length && (flat[m.page.index] === REMOTES || flat[m.page.index] === GLOBAL)) { top(); emptyPage(ctx, { icon: flat[m.page.index] === REMOTES ? "knobs" : "crown", index: at, count: o.pageCount, groups, note: "ADD KNOBS IN BITWIG" }); }
     else if (!chain.length) { top(); emptyPage(ctx, m.track ? { icon: iconOf(m.page.device, m.rack.items.find((x) => x?.name === m.page.device)?.kind), index: at, count: o.pageCount, groups } : { icon: "mix", index: 0, count: 1, note: "NO TRACK CHOSEN" }); }
@@ -955,10 +974,10 @@ function draw() {
         top();
         /* the picture shows what sounds; a knob that turns leads it, as Bitwig's live value comes later */
         const part = (k, v) => chain.find((c) => c.key === "p" + k).options ? v / (m.options[k].length - 1) : v, other = scene ? m.scenes.side[1 - side()] : [];   /* the other scene stands behind this one as dots */
-        picturePage(ctx, { face, touched: ui.touch, index: at, count: o.pageCount, groups: o.pageGroups, ghost: scene ? m.scenes.side.some((x) => x.some((v) => v !== null)) : undefined, info: slicePage() ? sliceInfo(scene && dec?.[SLICE] ? dec[SLICE].value : knobs.has(SLICE) ? landed(SLICE, values.p0) : values.p0, dec?.[SLICE]?.value ?? values.p0) : { pads: m.drum.on ? m.drum : null, inside: m.inside }, knobs: m.params.map((p, k) => { if (!p.exists) return null; const key = "p" + k, d = dec && dec[k], base = other[k] ?? part(k, values[key]); return { label: face.labels?.[k] ?? short[k], value: show(key, values[key]) ?? "", base, now: d ? part(k, d.value) : mod[key] !== undefined && !knobs.has(k) ? part(k, mod[key]) : part(k, values[key]), locked: !!d, from: startOf(m.page.device, p.name), live: o.modulated(key), marked: o.automated(key) }; }) });
+        picturePage(ctx, { face, touched: ui.touch, index: at, count: o.pageCount, groups: o.pageGroups, ghost: scene ? m.scenes.side.some((x) => x.some((v) => v !== null)) : undefined, info: slicePage() ? sliceInfo(scene && dec?.[SLICE] ? dec[SLICE].value : knobs.has(SLICE) ? landed(SLICE, values.p0) : values.p0, dec?.[SLICE]?.value ?? values.p0) : { pads: m.drum.on ? m.drum : null, inside: m.inside }, knobs: m.params.map((p, k) => { if (!p.exists) return null; const key = "p" + k, d = dec && dec[k], base = other[k] ?? part(k, values[key]); return { label: face.labels?.[k] ?? short[k], value: show(key, values[key]) ?? "", base, now: d ? part(k, d.value) : mod[key] !== undefined && !knobs.has(k) ? part(k, mod[key]) : part(k, values[key]), locked: !!d, from: startOf(m.page.device, p.name, m.page.name), live: o.modulated(key), marked: o.automated(key) }; }) });
         const l = face.id === "own-track" && levelOf(m.sel); if (l) levelBars(ctx, 24, 10, 38, l);
     }
-    foot(h ? (btn.has(C.MoveDelete) ? [["KNB", "REMOVE LOCK"]] : [["KNB", "LOCK"], ["CLK", "TRIG"], ["PAD", slices() ? "SLICE" : m.drum.on ? "DRUM" : "NOTE"]])
+    foot(!h && learning() ? [["BITWIG", `KNOB ${m.learning + 1}`], ["CLK", "DONE"]] : h ? (btn.has(C.MoveDelete) ? [["KNB", "REMOVE LOCK"]] : [["KNB", "LOCK"], ["CLK", "TRIG"], ["PAD", slices() ? "SLICE" : m.drum.on ? "DRUM" : "NOTE"]])
         : scene ? (btn.has(C.MoveDelete) ? [["KNB", "TAKE OUT"]] : [["KNB", "SET"], ["VOL", "FADE"], ["< >", "A B"]]) : btn.has(C.MoveMute) ? m.page.device && !noDevice(flat[m.page.index]) ? [["STEP TRACK", "MUTE"], ["CLK", m.page.off ? "ON" : "OFF"]] : [["STEP", "MUTE"], ["TRACK", "MUTE"]] : btn.has(C.MoveDelete) ? [["STEP", "CLEAR"], ["KNB", "LOCKS"]] : btn.has(C.MoveCopy) ? [["STEP", ui.copied ? "PASTE" : "COPY"], ...(mode().stores && !ui.copied ? [["PAD", "STORE SET"]] : [])] : clickedPage() && chain.length ? [["KNB", "KEEP"], ["DEL", "LET GO"]] : audio() ? [["STEP", "LOOP"], ["JOG", "PAGE"], ["CLK", "DEV"]] : [["JOG", "PAGE"], ["CLK", "DEVICE"]]);
 }
 

@@ -14,7 +14,7 @@ sent, so a slow link skips intermediate values and never falls behind.
 | 53 CLIP | 0, exists, end of the loop (its low 7 bits), what the track can hold: 1 notes, 2 audio, end (high bits), start of the loop (hi, lo), which 64 steps are on Move (0-3), length of a step (0 1/4, 1 1/8, 2 1/16, 3 1/32, 4 1/8 triplet, 5 1/16 triplet), loop on, play start (hi, lo). All in steps, at most 256 |
 | 54 STEPS | step page 0-3, 16 bytes: 1 trig, 2 locked, 4 all its notes are muted |
 | 55 HEAD | 0, step being played among the 64 on Move, 127 for none; which 64 it is in, 127 for none |
-| 56 PAGE | 0, page, device count, per device its number and how many pages (up to 16), length of device name (+64: the device is off), device name, page name |
+| 56 PAGE | 0, page, device count, per device its number and how many pages (up to 16), length of device name (+64: the device is off), device name, page name. 1: a new page is being filled by clicks in Bitwig, the knob it waits for (0-7, 127 none) |
 | 57 PARAM | knob 0-7, exists (3: a clicked knob that is not kept yet, so it goes when another one is clicked), option count (0 = continuous), value (hi, lo), text length, text, name |
 | 58 OPTIONS | knob 0-7, option names split by 0A (empty when too long) |
 | 59 LOCKED AT | 0, 8 knobs x 10 bytes: which of the 64 steps lock this page's knob, 7 per byte |
@@ -31,7 +31,7 @@ sent, so a slow link skips intermediate values and never falls behind.
 | 64 BROWSER | 0: open, total (3 x 7 bits), position from 1 (3 x 7 bits, 0 none), kind of content. 1-4 results, 5-11 filters: flags (1 there, 2 chosen), name. 12: 1 if there is a text search, its text |
 | 65 MIXER | track 0-71, as in TRACK: kind of fader (0 volume, 1 pan, 2-7 sends, 8 side of the crossfader: 0 A, middle both, 1 B, 9 stems: the eight places of the group are the stems, not tracks), flags (1 exists, 2 solo, 4 arm, 8 has this fader), value (hi, lo), text. 127: kind, number of kinds without 8 and 9, group of eight (0-8), name; it comes after the faders of that group. Only while the mixer is shown, and only the eight tracks MIX_SHOW asked for |
 | 66 VALUE | setting number, value (hi, lo), text |
-| 67 INSIDE | 0: how many layers the shown container has, the names of the first three, one per line |
+| 67 INSIDE | 0: how many layers the shown container has, the names of the first three, one per line. For a Polymer: 0, then its oscillator and its filter; the oscillator is empty if it has no page (Scrawl). For Filter+ and Sweep: 0, then "Saturator" or nothing (no other shaper has a page), then the filter, for Sweep both |
 | 68 METER | group of eight tracks (0-8, the last one effect tracks and master), their levels, left and right each (0-127). Only the group that is shown: the mixer's, or on the track's own page the one the track is in |
 | 69 TUNER | 0, 1 when the shown device is a Tuner, how sure it is (0-127, 0 hears nothing), cents x10 + 500 (hi, lo), Hz x10 (3 x 7 bits), note. Only 0 for other devices |
 | 6A SLICES | step page 0-3, on the slice page the lock on its first knob for each of the 16 steps (hi, lo), 8192 = 0. Empty on every other page |
@@ -116,6 +116,7 @@ sent, so a slow link skips intermediate values and never falls behind.
 | 77 WINDOW | which 64 steps of the clip Move shows, 0-3 |
 | 78 TRANSPOSE | 64 + half steps: the whole clip |
 | 79 ARRANGE | 0 record into the arranger, or end it / 1 the arranger plays again on all tracks |
+| 7A LEARN | 1, device number as in PAGE: make a new Remote Controls page there (or use the page shown, if it has no knob) and wait for clicks on knobs in Bitwig / 0 end it |
 
 Settings: 0 absolute locks, 1 record off the grid, 2 erase old notes, 3 new take, 4 swing, 5 its amount, 6 its rate, 7 accent, 8 its rate,
 9 fixed velocity, 10 tempo x10, 11 click, 12 its volume, 13 key, 14 scale, 15 pads in key, 16 launch quantize of the clip (0 as the project), 17 pad mode of the track (0 auto, 1 drum, 2 keys, 3 chord, 4 trigger, 5 build, 6 own),

@@ -1,7 +1,7 @@
 // The screens: every page of every Bitwig device, drawn by the real module. "node test/screens.test.mjs --update" after a wanted
 // change writes the new pictures: screens.json (a hash per screen) and screens.png to look at.
 import { existsSync, readFileSync, writeFileSync, mkdtempSync } from "node:fs"; import { createRequire } from "node:module"; import { tmpdir } from "node:os"; import { join } from "node:path"; import { fileURLToPath, pathToFileURL } from "node:url";
-import { stage, DEVICES, ascii, hash, sheet } from "./stage.mjs"; import { own } from "./own.mjs";
+import { stage, DEVICES, PATCHES, ascii, hash, sheet } from "./stage.mjs"; import { own } from "./own.mjs";
 const here = (f) => fileURLToPath(new URL(f, import.meta.url)), update = process.argv.includes("--update"); let bad = 0;
 const ok = (c, t, why = "") => { console.log((c ? "ok  " : "FAIL ") + t + (c ? "" : ": " + why)); if (!c) bad++; };
 const { build } = createRequire(here("../../schwung-movy/package.json"))("esbuild"), dir = mkdtempSync(join(tmpdir(), "bitlock-"));
@@ -12,26 +12,33 @@ const names = (p) => Array.from({ length: 8 }, (_, k) => p?.knobs[k] ? ascii(p.k
 
 /* the rules against Bitwig's real names */
 let miss = [];
-for (const f of FACES) for (const on of f.any ? [] : f.on.split("|")) {
-    const d = DEVICES.find((x) => title(x) === on), pages = d ? d.pages.map(names).filter((n) => place(f.at, n)) : []; if (!pages.length) { miss.push(on + " " + Object.values(f.at)); continue; }
-    for (const r in f.may) if (!f.on.split("|").some((o) => DEVICES.find((x) => title(x) === o)?.pages.map(names).some((n) => place(f.at, n) && place({ r: f.may[r] }, n)))) miss.push(on + " may " + f.may[r]);
+/* the Grids and the devices made with them can hold every module */
+const modular = /^(Polymer|(Poly|FX|Note) Grid|Filter\+|Sweep)$/, pagesOf = (on) => on === "*" ? [...DEVICES, ...PATCHES].flatMap((d) => d.pages.map(names)) : [...DEVICES.find((x) => title(x) === on)?.pages ?? [], ...modular.test(on) ? PATCHES.filter((d) => /: (all|shapers|modulators)$/.test(d.file)).flatMap((d) => d.pages) : []].map(names);
+for (const f of FACES) for (const on of f.on.split("|")) {
+    if (!pagesOf(on).some((n) => place(f.at, n))) { miss.push(on + " " + Object.values(f.at)); continue; }
+    if (!f.when) for (const r in f.may) if (!f.on.split("|").some((o) => pagesOf(o).some((n) => place(f.at, n) && place({ r: f.may[r] }, n))) && !(f.on !== "*" && FACES.some((g) => g !== f && g.draw === f.draw && g.on === "*"))) miss.push(on + " may " + f.may[r]);
+}
+{   /* every module gets the picture made for it, whatever else has knobs of these names */
+    for (const [on, group] of [["Poly Grid", "Poly Grid: all"], ["Delay+", "Delay+: modulators"], ["FX Grid", "Delay+: modulators"], ["Sweep", "Filter+: shapers"]]) { const all = PATCHES.find((d) => d.file === group).pages, got = all.map((p) => faceFor(on, names(p), ascii(p.page, 24))), plain = all.filter((p, i) => !got[i]).map((p) => p.page); ok(new Set(got.filter(Boolean).map((f) => f.id)).size === got.filter(Boolean).length && !plain.length, `${on}: ${all.length} pages of ${group.split(": ")[1]}, each with a picture of its own`, plain.join() + got.map((f, i) => all[i].page + " " + f?.id)); }
+    const guest = (...n) => !!faceFor("Poly Grid", [...n, ...Array(8 - n.length).fill("")], "Perform"); ok(guest("Heat", "Shred") && guest("Cutoff", "Heat") && !guest("Cutoff", "Reso", "Heat") && !faceFor("Delay+", ["Heat", ...Array(7).fill("")], "Mine"), "a page of shapers shows them, one where they are guests keeps its dials");
+    const mine = [["Pitch", "PW", "Cutoff", "Reso"], ["Cutoff", "Reso", "Drive"], ["Shape", "Sync", "Pitch"]].map((n) => [...n, ...Array(8 - n.length).fill("")]); ok(["Poly Grid", "FX Grid", "Note Grid"].every((d) => mine.every((n) => !faceFor(d, n, "Mine"))), "pages you mixed yourself in a Grid show dials");
 }
 ok(!miss.length, `all ${FACES.length} pictures find their knobs in the real devices`, miss.join("; "));
 const wide = new Set(), twice = [], starts = [];
-for (const d of DEVICES) d.pages.forEach((p, i) => {
+for (const d of [...DEVICES, ...PATCHES]) d.pages.forEach((p, i) => {
     const seen = {}; names(p).forEach((n, k) => {
-        if (!n) return; const s = shortName(n), face = faceFor(title(d), names(p)); if (!s || s.includes("?") || fontWidth4x5(s) > 31) wide.add(n + "=" + s); if (seen[s] && seen[s] !== n) twice.push(`${d.file} ${i} ${s}`); seen[s] = n;
-        if (face && Math.abs(startOf(title(d), n) - p.knobs[k].origin) > .01 && !(d.file === "Sweep" && n === "Cutoff")) starts.push(d.file + " " + n);
+        if (!n) return; const s = shortName(n), face = faceFor(title(d), names(p), ascii(p.page, 24)); if (!s || s.includes("?") || fontWidth4x5(s) > 31) wide.add(n + "=" + s); if (seen[s] && seen[s] !== n) twice.push(`${d.file} ${i} ${s}`); seen[s] = n;
+        if (face && Math.abs(startOf(title(d), n, ascii(p.page, 24)) - p.knobs[k].origin) > .01 && !(d.file === "Sweep" && n === "Cutoff")) starts.push(d.file + " " + p.page + " " + n);
     });
 });
 ok(!wide.size, "short names fit and can be read", [...wide].join()); ok(!twice.length, "no two knobs of a page share a short name", twice.join()); ok(!starts.length, "value lines start where Bitwig's knobs rest", starts.join());
 ok(["Low-pass (2-", "High-pass 4?", "Dotted quart", "8th note", "true", "Low-shelf", "16th", "lowpass24"].map(shortOption).join() === "LP 2,HP 4,1/4D,1/8,ON,Low-shelf,16th,LP 24", "short option names", ["Low-pass (2-", "High-pass 4?", "Dotted quart", "8th note", "true", "Low-shelf", "16th", "lowpass24"].map(shortOption).join());
 
 /* every picture over the whole range of its knobs, alone and as the dotted normal sound */
-const INFO = [undefined, { pads: null, inside: { count: 0, names: [] } }, { pads: { base: 36, lane: 41, pads: Array(16).fill(1), name: "A long drum name" }, inside: { count: 9, names: ["Polysynth", "x", "A layer with a long name"] } }];
+const INFO = [undefined, { pads: null, inside: { count: 0, names: [] } }, ...[["Swarm", "Comb"], ["", "Ripple"], ["Wavetable", "Vowels"], ["New one", "Fizz"], ["Bite", "New one"]].map((names) => ({ inside: { count: 0, names } })), { pads: { base: 36, lane: 41, pads: Array(16).fill(1), name: "A long drum name" }, inside: { count: 9, names: ["Polysynth", "x", "A layer with a long name"] } }];
 let broken = [], most = 0, c = new Canvas();
 for (const f of FACES) for (let t = 0; t < 60; t++) {
-    const v = {}; (f.any ? [..."01234567"].slice(0, 1 + t % 8).map((k) => "k" + k) : Object.keys({ ...f.at, ...(t % 3 ? f.may : {}) })).forEach((r, i) => v[r] = t === 0 ? 0 : t === 1 ? 1 : t === 2 ? .5 : noise(t * 131 + i * 17 + f.id)); c.clear(); c.ghost = t % 4 === 3; const who = f.on + " " + Object.values(f.at)[0];
+    const v = {}; Object.keys({ ...f.at, ...(t % 3 ? f.may : {}) }).forEach((r, i) => v[r] = t === 0 ? 0 : t === 1 ? 1 : t === 2 ? .5 : noise(t * 131 + i * 17 + f.id)); c.clear(); c.ghost = t % 4 === 3; const who = f.on + " " + Object.values(f.at)[0];
     try { f.draw(c, v, INFO[t % INFO.length]); const l = c.strokes(); most = Math.max(most, l.length / 5); if (l.some((x) => !Number.isInteger(x)) || !l.length && !c.ghost) broken.push(who + " at " + t); for (let i = 0; i < l.length; i += 5) if (l[i] < 0 || l[i + 1] < 9 || l[i] + l[i + 2] > 128 || l[i + 1] + l[i + 3] > 39) broken.push(who + " leaves its place"); } catch (e) { broken.push(who + ": " + e.message); }
 }
 ok(!broken.length, "pictures over the whole range of every knob", broken.slice(0, 5).join("; ")); ok(most < 700, `at most ${most} strokes in a picture`, "too many");
@@ -56,8 +63,8 @@ ok(["1/16", "16th", "8th", "1/8T", "2nd", "", "odd"].map((x) => inBar(x, 5)).joi
 /* what the module shows */
 const s = await stage(), now = {}, cost = [], shots = new Map(), at = (f) => DEVICES.find((d) => d.file === f), keep = (k) => { const p = s.shot(); now[k] = hash(p); shots.set(k, p); cost.push([s.dev.strokes, k]); return p; };
 let quiet = [];
-for (const d of DEVICES) for (let i = 0; i < Math.max(1, d.pages.length); i++) {
-    const k = d.file + "/" + i, p = d.pages[i]; s.show(d, i); const rest = keep(k); if (!p?.knobs[0] || !faceFor(title(d), names(p)) && i) continue;
+for (const d of [...DEVICES, ...PATCHES]) for (let i = 0; i < (d.file.startsWith("Polymer: ") ? 1 : Math.max(1, d.pages.length)); i++) {
+    const k = d.file + "/" + i, p = d.pages[i]; s.show(d, i); const rest = keep(k); if (!p?.knobs[0] || !faceFor(title(d), names(p), ascii(p.page, 24)) && i) continue;
     s.touch(0); if (hash(s.shot()) === hash(rest)) quiet.push(k + " touched"); s.release(0); s.dev.page = i; const lock = {}; p.knobs.forEach((q, n) => { if (q && n % 3 === 0) lock[n] = q.value > .5 ? q.value - .4 : q.value + .4; }); s.hold(5, lock); if (hash(keep(k + "/lock")) === hash(rest)) quiet.push(k + " held"); s.hold(null);
     if (hash(s.shot()) !== hash(rest)) quiet.push(k + " does not come back");
 }
@@ -119,7 +126,7 @@ const before = new Set(shots.keys()), names2 = new Map(), twin = []; own(s, (k) 
 
 const file = here("screens.json"), was = existsSync(file) ? JSON.parse(readFileSync(file)) : {}, changed = Object.keys({ ...was, ...now }).filter((k) => was[k] !== now[k]);
 if (update) {
-    writeFileSync(file, JSON.stringify(now, null, 1) + "\n"); const big = []; for (const d of DEVICES) d.pages.forEach((p, i) => { const k = d.file + "/" + i; if (faceFor(title(d), names(p)) || smallFor(names(p)).length) big.push(shots.get(k), shots.get(k + "/lock") ?? shots.get(k)); }); for (const [k, p] of shots) if (/^(list|chain|info|plugin)\//.test(k)) big.push(p);
+    writeFileSync(file, JSON.stringify(now, null, 1) + "\n"); const big = []; for (const d of DEVICES) d.pages.forEach((p, i) => { const k = d.file + "/" + i; if (faceFor(title(d), names(p), ascii(p.page, 24)) || smallFor(names(p)).length) big.push(shots.get(k), shots.get(k + "/lock") ?? shots.get(k)); }); for (const k of shots.keys()) if (/^(Poly( Grid|mer)|Filter\+|Delay\+): .*\d$/.test(k)) big.push(shots.get(k), shots.get(k + "/lock") ?? shots.get(k)); for (const [k, p] of shots) if (/^(list|chain|info|plugin)\//.test(k)) big.push(p);
     sheet(here("screens.png"), big, 8, 2); sheet(here("own.png"), [...shots].filter(([k]) => !before.has(k)).map((x) => x[1]), 6, 2); console.log(`${changed.length} screens written, ${big.length} pictures in screens.png`);
 } else ok(!changed.length, `${Object.keys(now).length} screens as saved`, changed.slice(0, 8).join(", ") + (changed.length > 8 ? ` and ${changed.length - 8} more` : ""));
 ok(shortNames(["Freq", "Filt Freq", "Reso", ""]).join() === "FREQ,FILFRQ," + shortName("Reso") + "," && shortNames(["Freq", "Freq"]).join() === "FREQ,FREQ", "knobs of several devices on one page read differently");

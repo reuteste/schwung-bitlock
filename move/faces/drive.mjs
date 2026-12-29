@@ -1,17 +1,17 @@
 /* Drive: the bend on the left; on the right a clean wave in dots and what becomes of it */
 import { TOP, BOT, MID, TAU, clamp, noise } from "../canvas.mjs";
 const R = Math.round, pick = (v, n) => Math.round(v * (n - 1)), both = (v) => (v - .5) * 2;
-function bendAndWave(s, f, loud = .8) {
+export function bendAndWave(s, f, loud = .8) {
     const y = (x) => MID - clamp(x, -1, 1) * 13; s.curve(0, 28, (u) => y(f(u * 2 - 1, 0))); s.curve(38, 127, (u) => y(f(Math.sin(u * TAU * 2) * loud, u)), MID); if (s.ghost) return;
     s.dots(0, 23, 29, 3); s.vdots(14); s.vdots(33); s.dotted(38, 127, (u) => MID - Math.sin(u * TAU * 2) * 7);
 }
 /* over the threshold the slope changes; the +- knobs pull the upper and the lower half apart */
-const above = (s, v) => { const G = 1 + v.drive * 3; bendAndWave(s, (x) => {
+export const above = (s, v) => { const G = 1 + v.drive * 3; bendAndWave(s, (x) => {
     const S = x < 0 ? -1 : 1, a = Math.abs(x) * G, t = clamp(v.thr + (v.dt - .5) * S * .7, .08, 1), k = clamp(1 - v.knee + (v.dk - .5) * S, .02, 1) * .3, r = clamp(v.ratio + (v.dr - .5) * S, 0, 1) * .5, o = a - t;
     return S * (o < -k ? a : o > k ? t + o * r : a + (r - 1) * (o + k) ** 2 / (4 * k));
 }); };
 /* under the threshold quiet parts sink */
-const below = (s, v) => bendAndWave(s, (x) => { const a = Math.abs(x), t = v.thr * .8, r = 1 + (v.ratio - .5) * 5, k = .02 + v.knee * .3; return Math.sign(x) * (a > t + k ? a : Math.max(0, a - Math.max(0, t + k - a) * (r - 1) * .5)); });
+export const below = (s, v) => bendAndWave(s, (x) => { const a = Math.abs(x), t = v.thr * .8, r = 1 + (v.ratio - .5) * 5, k = .02 + v.knee * .3; return Math.sign(x) * (a > t + k ? a : Math.max(0, a - Math.max(0, t + k - a) * (r - 1) * .5)); });
 /* smooth, class A, class AB, stairs, folded sines and folds */
 const AMP = [(x) => Math.tanh(x), (x) => x > 0 ? Math.tanh(x) : Math.tanh(x * .6) / .8, (x) => { const a = Math.max(0, Math.abs(x) - .12); return Math.sign(x) * Math.tanh(a * 1.2); }, (x) => R(Math.tanh(x) * 4) / 4,
     (x) => Math.sin(x * 1.5), ...[1, 1.6, 2.4].map((k) => (x) => { const p = ((x * k + 1) % 4 + 4) % 4; return p < 2 ? p - 1 : 3 - p; })];
