@@ -3,7 +3,7 @@ import assert from "node:assert"; import { chord, chordName } from "../move/mode
 const NN = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"], noteName = (n) => NN[n % 12] + (Math.floor(n / 12) - 2);
 const at = (scale, root, oct = 0) => { const values = Array.from({ length: 29 }, () => ({ v: 0, text: "" })); values[V.SCALE_NOTES].v = bitsOf(SCALES[scale][1]); values[V.SCALE].text = SCALES[scale][0]; values[V.ROOT].v = root; return { m: { values }, ui: { oct }, noteName }; };
 const names = (scale, root, row) => [...Array(8).keys()].map((c) => chordName(chord.notes(at(scale, root), row * 8 + c), noteName)).join(", "), of = (n) => SCALES.findIndex((s) => s[0] === n);
-assert.equal(MODES.indexOf(chord), 3, "projects remember this number"); assert.deepEqual(MODES.map((m) => m.name), ["AUTO", "DRUM", "KEYS", "CHORD", "TRIGGER", "BUILD", "OWN"]);
+assert.equal(MODES.indexOf(chord), 3, "projects remember this number"); assert.deepEqual(MODES.map((m) => m.name), ["AUTO", "DRUM", "KEYS", "CHORD", "TRIGGER", "BUILD", "OWN", "MONO"]);
 assert.deepEqual([0, 7, 8, 16, 24].map((p) => chord.notes(at(0, 0), p)), [[60, 64, 67], [72, 76, 79], [60, 64, 67, 71], [60, 64, 71, 74], [60, 65, 67]]);
 assert.equal(names(0, 0, 0), "C MAJ, D MIN, E MIN, F MAJ, G MAJ, A MIN, B DIM, C MAJ");
 assert.equal(names(of("All Twelve"), 0, 1), names(of("Major"), 0, 1), "all twelve notes make no chords, so major does"); assert.equal(names(of("Blues Minor"), 9, 1), names(of("Minor"), 9, 1)); assert.equal(names(of("Whole Tone"), 0, 0), "C AUG, D AUG, E AUG, F# AUG, G# AUG, A# AUG, C AUG, D AUG"); assert.deepEqual(chordNotes(bitsOf([0, 1, 4, 6, 7, 10])), [0, 1, 4, 6, 7, 10], "a scale of its own stays as it is");

@@ -21,6 +21,7 @@ export class Mirror {
         this.clips = Array.from({ length: 4 }, () => ({ track: -1, flags: [] }));   /* of the four tracks on the clip screen */
         this.clip = { exists: false, len: 16, notes: false, audio: false, start: 0, window: 0, grid: 2, loop: true, play: 0 };   /* in steps. window: which 64 of them all that follows is about, head too; headIn: in which 64 the playhead is */
         this.headIn = NONE; this.flags = Array(STEPS).fill(0); this.head = NONE;
+        this.line = Array(STEPS).fill(0); this.hits = Array(STEPS).fill(1);   /* only in the mode MONO: the note that sounds on each step, and how often it is struck */
         this.page = { index: 0, count: 1, groups: [0], device: "", name: "" };
         this.params = Array.from({ length: KNOBS }, noParam); this.options = Array.from({ length: KNOBS }, () => []);
         this.lockedAt = Array.from({ length: KNOBS }, () => Array(STEPS).fill(false));
@@ -68,7 +69,7 @@ export class Mirror {
             case T.NOTES: this.sounding = d; break;
             case T.CHORDS: for (let k = 0, at = 0; k < 4 && i < 4; k++) { const n = d[at++] || 0; this.chords[i * 4 + k] = d.slice(at, at += n); } break;
             case T.CLIP: this.clip = { exists: !!d[0], len: d[1] | (d[3] || 0) << 7, notes: !!(d[2] & 1), audio: !!(d[2] & 2), start: d.length > 5 ? d[4] << 7 | d[5] : 0, window: d[6] || 0, grid: d[7] ?? 2, loop: d[8] !== 0, play: d.length > 10 ? d[9] << 7 | d[10] : 0 }; break;
-            case T.STEPS: if (i < 4) for (let k = 0; k < 16; k++) this.flags[i * 16 + k] = d[k] || 0; break;
+            case T.STEPS: if (i < 4) for (let k = 0; k < 16; k++) { const x = i * 16 + k; this.flags[x] = d[k] || 0; this.line[x] = d[16 + k] || 0; this.hits[x] = d[32 + k] || 1; } break;
             case T.HEAD: this.head = d[0]; this.headIn = d.length > 1 ? d[1] : d[0] === NONE ? NONE : 0; break;
             case T.TRIGGERS: if (i) this.rhythm.head = d[0]; else Object.assign(this.rhythm, { len: d[0], on: Array.from({ length: STEPS }, (_, x) => !!(d[1 + Math.floor(x / 7)] >> x % 7 & 1)) }); break;
             case T.PAGE: {   /* groups: the device of each page */

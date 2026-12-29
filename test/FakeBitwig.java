@@ -50,7 +50,15 @@ final class FakeBitwig {
     final Deque<Runnable> later = new ArrayDeque<>();             /* Bitwig applies edits a moment afterwards */
     Object noteObserver; final Map<Integer, Object> steps = new HashMap<>();
     static int id(int c, int x, int y) { return x * 2048 + c * 128 + y; }
-    void settle() { while (!later.isEmpty()) later.poll().run(); }
+    /** Ticks until Bitwig has done what it was told. */
+    int lag = 1, ticks;
+    void settle() { if (++ticks % lag == 0) while (!later.isEmpty()) { later.poll().run(); clash(); } }
+    /** Real Bitwig damages equal notes that overlap: the second begins later. No mode that knows its line should let that happen. */
+    boolean strict;
+    private void clash() {
+        if (strict) for (Map.Entry<Integer, Note> a : notes.entrySet()) for (int x = a.getKey() / 2048 + 1; x * .25 < a.getKey() / 2048 * .25 + a.getValue().dur - 1e-6; x++)
+            if (notes.containsKey(x * 2048 + a.getKey() % 2048)) log.add("CLASH of " + a.getKey() % 128 + " on " + a.getKey() / 2048 + " and " + x);
+    }
     void changed(int id) { if (noteObserver != null) fire(noteObserver, step(id)); }
     void touch(int id) { changed(id); }
     private Object step(int id) { return steps.computeIfAbsent(id, i -> Proxy.newProxyInstance(NoteStep.class.getClassLoader(), new Class<?>[] { NoteStep.class }, (p, m, a) -> noteCall(i, m, a))); }
@@ -66,8 +74,8 @@ final class FakeBitwig {
                 case "setIsRepeatEnabled" -> w.repOn = (boolean) v; case "setRepeatCount" -> w.count = (int) v; case "setRepeatCurve" -> w.curve = (double) v; case "setRepeatVelocityEnd" -> w.velEnd = (double) v; case "setTranspose" -> w.transpose = (double) v; case "setRepeatVelocityCurve" -> w.velCurve = (double) v; case "setVelocitySpread" -> w.spread = (double) v; case "setReleaseVelocity" -> w.release = (double) v; case "setGain" -> w.gain =  2 * (double) v; case "setPan" -> w.pan = (double) v; case "setTimbre" -> w.timbre = (double) v; case "setPressure" -> w.pressure = (double) v;
                 case "setIsMuted" -> w.muted = (boolean) v;
                 case "setModulation" -> { if ((double) v == 0) w.mod.remove(a[0]); else w.mod.put(a[0], (double) v); } default -> throw new IllegalStateException(n); }
-            /* seen in real Bitwig: removing a lock is not always reported. Muting is, at once */
-            if (!(n.equals("setModulation") && (double) v == 0)) changed(id); }); return null; }
+            /* seen in real Bitwig: removing a lock is not always reported, and a change of the velocity or the repeats never. Muting is, at once */
+            if (!(n.equals("setModulation") && (double) v == 0 || n.equals("setVelocity") || n.equals("setRepeatCount") || n.equals("setIsRepeatEnabled"))) changed(id); }); return null; }
         if (o == null) return zero(m.getReturnType());
         return switch (n) { case "velocity" -> o.vel; case "duration" -> o.dur; case "offset" -> o.offset; case "chance" -> o.chance; case "isChanceEnabled" -> o.chanceOn; case "isOccurrenceEnabled" -> o.occOn; case "occurrence" -> o.occ;
             case "isRecurrenceEnabled" -> o.recOn; case "recurrenceLength" -> o.len; case "recurrenceMask" -> o.mask; case "isRepeatEnabled" -> o.repOn; case "isMuted" -> o.muted; case "repeatCount" -> o.count; case "repeatCurve" -> o.curve; case "repeatVelocityEnd" -> o.velEnd;

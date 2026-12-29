@@ -94,6 +94,9 @@ final class Setup {
     }
     Triggers.Rhythm rhythm(int track) { return rhythms.getOrDefault(track, Triggers.Rhythm.NONE); }
     void rhythm(int track, Triggers.Rhythm r) { if (r.equals(Triggers.Rhythm.NONE)) rhythms.remove(track); else rhythms.put(track, r); storeAt = seq.now() + 500; }
+    /** The key, and the notes of the scale as bits above it; C major before Bitwig has told them. */
+    int root() { return Math.floorMod((int) Math.round(key.getRaw()), 12); }
+    int scale() { int bits = (int) Math.round(scale.getRaw()) & 4095; return bits == 0 ? 0b101010110101 : bits; }
     int grid(int track) { return grids.getOrDefault(track, SIXTEENTH); }
     void clipChanged() { dirty.set(CLIP_START, CLIP_GRID); }
     int mode(int track) { return modes.getOrDefault(track, 0); }

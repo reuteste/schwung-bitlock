@@ -115,6 +115,39 @@ export function chordPage(ctx, { name, notes, parts = [], line = "", shape }) {
     say(ctx, 0, 44, line, { w: 128 }); say(ctx, 1, 57, notes.length + (notes.length === 1 ? " NOTE" : " NOTES")); say(ctx, 127 - wide(shape), 57, shape);
 }
 
+/* the mode MONO: sixteen steps as blocks, higher for a higher note, joined where they are tied, and a little figure that plays them. c: as mono.page makes it.
+   Returns when it has to be drawn again although nothing has changed, 0 for never */
+const runs = (l) => l.flatMap((r, y) => [...r.matchAll(/#+/g)].map((q) => [q.index - 2, y - 5, q[0].length])), UPRIGHT = [".###.", "#####", "#.#.#", "#####", ".#.#."], LOW = [".....", ".###.", "#.#.#", "#####", "##.##"], ASLEEP = [".###.", "#####", "#####", "#####", ".#.#."], HOP = 170;
+const FIGURE = [UPRIGHT, LOW, ASLEEP].map(runs), EYES = [[-1, -3, 1], [1, -3, 1]], was = { x: null, y: 30, fx: 20, fy: 30, t: 0 };
+function figure(ctx, x, y, k) { x = R(x); y = R(y); const put = (l, c) => { for (const [a, b, w] of l) { const from = Math.max(0, x + a), to = Math.min(128, x + a + w); if (to > from) ctx.fillRect(from, y + b, to - from, 1, c); } }; if (k < 2) put(EYES, 0); put(FIGURE[k], 1); }
+export function linePage(ctx, c) {
+    const { steps, figure: f, now } = c, ns = steps.flatMap((q) => q?.on ? [q.n] : []), mid = (Math.min(...ns) + Math.max(...ns)) / 2, span = Math.max(12, Math.max(...ns) - Math.min(...ns));
+    const Y = (n, x) => c.wild ? 18 + (c.wild * 7 + x * 11) % 15 : ns.length ? Math.max(15, Math.min(36, R(27 - (n - mid) / span * 15))) : 36;
+    steps.forEach((q, x) => { if (q) { ctx.fillRect(x * 8 + 1, 38, 1, 1, 1); ctx.fillRect(x * 8 + 5, 38, 1, 1, 1); } });
+    if (c.cur >= 0 && c.cur < 16 && (!c.writes || c.blink)) { ctx.fillRect(c.cur * 8, 38, 8, 1, 1); ctx.fillRect(c.cur * 8 + 2, 39, 4, 1, 1); } if (c.writes && c.cur >= 0 && c.cur < 16) vdots(ctx, c.cur * 8, 11, 26, 2);
+    if (!ns.length) say(ctx, 0, 20, c.writes ? "PLAY A NOTE" : "REC TO WRITE", { w: 128 });
+    steps.forEach((q, x) => {
+        if (!q || q.n === null) return; const a = Y(q.n, x); if (!q.on) { ctx.fillRect(Math.max(0, x * 8 - 1), a, x ? 8 : 7, 2, 1); return; }
+        const top = q.acc ? a - 3 : a, h = q.acc ? 5 : 2, n = Math.min(4, q.hits);
+        if (n > 1) { const gap = [0, 0, 4, 3, 2][n]; for (let i = 0; i < n; i++) ctx.fillRect(x * 8 + 1 + i * gap, top - (q.acc ? 0 : 1), n === 2 ? 3 : 1, h + 1, 1); } else ctx.fillRect(x * 8 + 1, top, q.short ? 3 : 6, h, 1);
+        const from = x ? steps[x - 1]?.n : c.prev; if (q.tie && from != null) { const b = Y(from, x - 1); ctx.fillRect(x * 8, Math.min(a, b), 1, Math.abs(a - b) + 2, 1); if (x) ctx.fillRect(x * 8 - 3, b, 3, 2, 1); }
+    });
+    /* on which row it stands on a step of the 64: on its note, higher on an accent */
+    const on = (x) => c.bits[x] & 1, top = (x) => Y(c.line[x], x - c.off) - (c.bits[x] & 8 ? 3 : on(x) && steps[x - c.off]?.hits > 1 ? 1 : 0); let again = 0;
+    if (f.stands === undefined) {   /* it plays */
+        was.x = null; const low = f.held ? Y(c.line[f.a], f.a - c.off) : top(f.a), x = (f.x - c.off) * 8 + 4; let y = low; if (f.k !== null) y = Math.max(14, low + (top(f.b) - low) * f.k - f.jump * 4 * f.k * (1 - f.k));
+        const kind = f.k === null && f.low && !f.still ? 1 : 0; for (const o of [-c.loop * 8, 0, c.loop * 8]) if (x + o > -4 && x + o < 132) figure(ctx, x + o, y, kind);
+    } else if (f.stands >= c.off && f.stands < c.off + 16) {   /* it waits on the chosen step, and hops when another one is chosen */
+        const x = (f.stands - c.off) * 8 + 4, y = on(f.stands) ? top(f.stands) : c.bits[f.stands] & 16 ? Y(c.line[f.stands], f.stands - c.off) : 37, part = () => f.still ? 1 : Math.min(1, (now - was.t) / HOP);
+        if (was.x !== x || was.y !== y) { const k = part(); if (was.x === null) { was.fx = x; was.fy = y; } else { was.fx += (was.x - was.fx) * k; was.fy += (was.y - was.fy) * k; } was.x = x; was.y = y; was.t = now; }
+        const k = part(), sleeps = k === 1 && !f.still && now % 2600 > 2450; figure(ctx, was.fx + (x - was.fx) * k, Math.max(14, was.fy + (y - was.fy) * k - (was.fx === x ? 3 : 8) * 4 * k * (1 - k)), k === 1 && now - was.t < HOP + 60 && !f.still ? 1 : sleeps ? 2 : 0);
+        again = f.still ? 0 : now - was.t < HOP + 60 ? now + 1 : sleeps ? now + 2600 - now % 2600 : now + 2451 - now % 2600;
+    }
+    say(ctx, 1, 42, c.note, { z: 2 }); let a = 128;
+    for (const s of [...c.how].reverse()) { const w = wide(s.t) + 4; a -= w; if (s.on) round(ctx, a, 43, w, 9); else dots(ctx, a + 2, 51, w - 4, 2); say(ctx, a + 2, 45, s.t, { c: s.on ? 0 : 1 }); a -= 2; }
+    return again;
+}
+
 /* up to four lines beside a large icon. rows: { name, right, chosen }; share: where the list stands, 0 to 1 */
 export function listPage(ctx, { rows, icon, note = "", share = null }) {
     drawIcon(ctx, 2, 12, icon, 1, 2); say(ctx, 0, 40, cut(note, 27), { w: 27 }); vdots(ctx, 28, 10, 43);

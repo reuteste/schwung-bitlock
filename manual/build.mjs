@@ -13,10 +13,11 @@ const LABELS = {
     keys: rows((r, c) => NOTE[(36 + r * 5 + c) % 12]), drum: rows((r, c) => c < 4 ? "" + (r * 4 + c + 1) : ""), chord: [A, A, A, A],
     build: [["INV&minus;", "INV+", "OPEN", "BASS", "SET 1", "SET 2", "SET 3", "SET 4"], ["3RD", "5TH", "7TH", "9TH", "11TH", "13TH", "SUS2", "SUS4"], A, A],
     own: [["", "C#", "D#", "", "F#", "G#", "A#", ""], ["C", "D", "E", "F", "G", "A", "B", "C"], num(9), num(1)],
+    mono: [["&minus;12", "&minus;1", "+1", "+12", "", "", "<small>TURN</small>", "<small>DICE</small>"], ["ACC", "TIE", "<small>SHORT</small>", "<small>ROLL</small>", "", "", "&#9664;", "&#9654;"], ["", "C#", "D#", "", "F#", "G#", "A#", ""], ["C", "D", "E", "F", "G", "A", "B", "C"]],
     clips: [num(1), num(1), num(1), num(1)], tracks: [num(1), ["9", "10", "+", "", "", "", "", ""], Array(8).fill(""), Array(8).fill("")], mixer: [num(1), num(1), num(1), num(1)],
     search: [[..."ABCDEFGH"], [..."IJKLMNOP"], [..."QRSTUVWX"], ["Y", "Z", "space", "&minus;", ".", "&amp;", "&larr;", "all"]],
 };
-const SIDE = { chord: ["Sus4", "9th", "7th", "Triad"], clips: ["Track 1", "Track 2", "Track 3", "Track 4"], mixer: ["Select", "Mute", "Solo", "Arm"], build: ["Shape", "Notes", "Higher", "Chords"], own: ["Black keys", "White keys", "Chords", "Chords"] };
+const SIDE = { chord: ["Sus4", "9th", "7th", "Triad"], clips: ["Track 1", "Track 2", "Track 3", "Track 4"], mixer: ["Select", "Mute", "Solo", "Arm"], build: ["Shape", "Notes", "Higher", "Chords"], own: ["Black keys", "White keys", "Chords", "Chords"], mono: ["Note, line", "How", "Black keys", "White keys"] };
 const dark = (c) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); return r * .3 + g * .59 + b * .11 < 120; };
 function pads(n, caption) {
     const l = need(looks, n).pads, t = LABELS[n], side = SIDE[n];

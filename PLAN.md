@@ -2,7 +2,7 @@
 
 The working diary: decisions, measurements and what was tried where, in the order it happened. Start with [README.md](README.md).
 
-Status 2026-12-29: version 0.15.1, see "Polymer, the Grids and modulators". Only the standalone variant is left, see "One variant". 0.12.0 was the first public release, 0.13.0 had a screen reader and both variants, and worked on a real Move with Bitwig 6.2 Beta 3. 0.14.0 runs there too, sound and knob included. `tools/pack.sh` packs a release into `dist/`. Next: feedback from real use.
+Status 2026-12-29: version 0.16.0, see "Mono". The one before it is under "Polymer, the Grids and modulators". Only the standalone variant is left, see "One variant". 0.12.0 was the first public release, 0.13.0 had a screen reader and both variants, and worked on a real Move with Bitwig 6.2 Beta 3. 0.14.0 runs there too, sound and knob included. `tools/pack.sh` packs a release into `dist/`. Next: feedback from real use.
 
 ## Idea
 
@@ -305,7 +305,7 @@ follow Move's own Shift functions where there is one.
   go during one loop from the first note played; on a drum track only those of the drums played. Bitwig's own takes and
   comp regions are not in the API; only four menu commands are (names seen, not tried).
 - **Modes:** one file each in `move/modes/`, the interface is described in `index.mjs`. New ones go at the END of the list, because
-  projects store the number. Chord, Trigger, Build and Own are built, see below.
+  projects store the number. Chord, Trigger, Build, Own and Mono are built, see below.
 - **Note gain** (measured, 6.2 Beta 3): `setGain` takes 0-1 with .5 = 0 dB, `gain()` returns twice that, and 0 when it was never set.
   The level is the cube of the value, so 1 is +18.1 dB.
 - Own settings are kept in the Bitwig project.
@@ -497,6 +497,26 @@ in the project in a setting of their own (4000 characters, enough for 14 tracks 
   and that switches and chords survive a reload of the extension. Switches, stored sets, own chords and rhythm are also still there after saving, closing and opening the project. The generator with chords of
   five notes from both modes: all notes there, the same lock on all notes of a chord. Not tried: how the two hands feel.
 - Left out: strum, these chords in Trigger, copying a chord to another pad. As with the pad mode, chords and switches go by the track's place: after reordering tracks they belong to another one.
+
+### Mono: a line of single notes (built and tried in Bitwig 2026-12-29, version 0.16.0)
+
+Pad mode 7 (`move/modes/mono.mjs`, `Line.java`). Rows from the bottom: two rows of notes (eight notes of the scale and an octave higher, or a small piano), then ACCENT, TIE, SHORT, ROLL, step back
+and on, then -12, -1, +1, +12, TURN, DICE. The upper pads are about the held steps, else the step that plays while recording, else the one just written, else the one touched last.
+
+Bitwig does all the work, Move only says what is wanted and draws. What was measured in 6.2 Beta 3, with a test extension on Polymer, and what follows from it:
+
+- **There are no ties in Bitwig.** A note that is longer than its step (1.1 steps) overlaps the next one, and a mono instrument plays it on. Exactly 1 step is no tie. Polymer glides then only with Retrigger on "Never".
+- **Equal notes must not overlap**, not even for a moment: Bitwig cuts or moves one of them. So two tied steps of one pitch are one long note, and a note is made shorter before its neighbour gets its pitch.
+- **Settings of a note that is not there yet are lost.** `Line` has a queue: each job waits until Bitwig has reported the one before, half a second at most.
+- **TURN** uses `moveStep`, which keeps locks: the notes at the end are parked behind the 256 steps, the others go one by one from the last, then the parked ones come in at the front. No Undo needs one step per note, so
+  Shift + TURN turns back and Shift + DICE brings the notes back. DICE keeps what was there in memory only.
+- **No tie goes over the end of the loop**, Bitwig cuts the note there.
+- **A change of only the velocity or the repeats is not reported** to the note observer. So `Line.look` reads the steps again for 0.3 s after each change of ours, and twice a second for changes by hand.
+- **`setRepeatCount(n)` plays n + 1 hits**, below 0 it is a rate. Bitlock showed and wrote one too few since there are retrigs; now `Sequencer.hits` is the only place that knows it.
+- What other modes have written (chords) stays whole under the switches; only a note pad makes it one note.
+- Tried in Bitwig 6.2 Beta 3 with the Move half running on the Mac, beside the installed Bitlock: writing step by step, all switches, equal neighbours, 16 fast turns, dice and back, live recording, painting with a held
+  pad. After each gesture the line on Move was compared with what a second extension read in Bitwig. The MIDI that came out had the ties, the accents and the right number of hits.
+  Not tried: on a real Move, so lights, feel and how smoothly the figure moves.
 
 ### Shapes as locks (built 2026-12-28, tried on the Move with Bitwig 6.2 Beta 3)
 

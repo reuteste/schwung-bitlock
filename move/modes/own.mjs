@@ -1,7 +1,9 @@
 /* 16 chords of any notes. The two lower rows play them. The upper rows are a small keyboard, white keys below and black keys above, that puts
    notes into the chord played last, or takes them out. Bitwig keeps the chords, 16 for each track (OWN_CHORD, CHORDS). */
 import { nameOf } from "./build.mjs"; import { fits, give, same, sounding } from "./chord.mjs";
-const WHITE = [0, 2, 4, 5, 7, 9, 11, 12], BLACK = [, 1, 3, , 6, 8, 10], MOST = 8, base = (e) => 48 + e.ui.oct * 12;
+/* half steps above C on the pads of a small keyboard */
+export const WHITE = [0, 2, 4, 5, 7, 9, 11, 12], BLACK = [, 1, 3, , 6, 8, 10];
+const MOST = 8, base = (e) => 48 + e.ui.oct * 12;
 const keyAt = (e, p) => { const d = p < 16 ? undefined : p < 24 ? WHITE[p & 7] : BLACK[p & 7]; return d === undefined ? null : base(e) + d; };
 const pc = (n) => (n % 12 + 12) % 12;
 

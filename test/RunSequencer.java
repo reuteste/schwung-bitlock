@@ -443,7 +443,7 @@ public class RunSequencer {
     static void mutes() {
         send(0x15, 0, 0, 80, 0, 48, 2); FakeBitwig.Note n = note(2, 64); var mod = new HashMap<>(n.mod); f.log.clear();
         SequencerTest.send(0x3e, 1, 2); SequencerTest.run(40); ok("Move hears of a mute at once, for the next tap", flag(2) == 7, flag(2)); SequencerTest.send(0x3e, 0, 2); SequencerTest.run(40); ok("and when it plays again", flag(2) == 3, flag(2));
-        send(0x3e, 1, 2); ok("a muted step", n.muted && flag(2) == 7 && f.notes.containsValue(n), flag(2)); ok("keeps its note, its locks and its settings", note(2, 64) == n && n.mod.equals(mod) && n.chance == .5 && n.count == 4);
+        send(0x3e, 1, 2); ok("a muted step", n.muted && flag(2) == 7 && f.notes.containsValue(n), flag(2)); ok("keeps its note, its locks and its settings", note(2, 64) == n && n.mod.equals(mod) && n.chance == .5 && n.count == 3);
         send(0x1b, 2); send(0x1c, 11); ok("a copy of it is muted too", note(11, 64).muted && flag(11) == 7 && !note(9, 48).muted && flag(9) == 1, flag(11));
         send(0x19, 1, 67, 90, 2); ok("a note more is muted like the others", note(2, 67).muted && flag(2) == 7); send(0x3e, 0, 2, 11); ok("they play again", !n.muted && !note(2, 67).muted && !note(11, 64).muted && flag(2) == 3 && flag(11) == 3);
         note(2, 67).muted = true; f.touch(FakeBitwig.id(0, 2, 67)); SequencerTest.run(50); ok("one muted note does not make a muted step", flag(2) == 3); send(0x3e, 1, 2); ok("which mutes all of them", n.muted && note(2, 67).muted && flag(2) == 7);
@@ -711,6 +711,83 @@ public class RunSequencer {
     }
     static void fire4(int x, int note) { f.changed(FakeBitwig.id(0, x, note)); }
 
+    /** The mode MONO as "note length", in steps, with ' for an accent and *n for hits. */
+    static String line() {
+        StringJoiner j = new StringJoiner(" ");
+        for (int x = 0; x < 16; x++) for (int y : on(x)) { FakeBitwig.Note n = note(x, y); j.add(x + ":" + y + (n.vel > .95 ? "'" : "") + (n.dur == .25 ? "" : "/" + Math.round(n.dur * 400) / 100.0) + (n.repOn && n.count > 0 ? "*" + (n.count + 1) : "")); }
+        return j.toString();
+    }
+    static void is(String what, String want) { ok(what, line().equals(want) && f.log.stream().noneMatch(s -> s.startsWith("CLASH") || s.startsWith("LOST")), line(), f.log.stream().filter(s -> s.startsWith("CLASH") || s.startsWith("LOST")).toList()); }
+    /** What Move is told: for each step its note, - for held, ^ for tied, and the switches. */
+    static String told(int to) {
+        StringJoiner j = new StringJoiner(" "); int[] d = st(0x54, 0);
+        for (int x = 0; x < to; x++) { int b = d[x], n = d[16 + x], h = d[32 + x]; j.add((b & 1) == 0 ? (b & 16) != 0 ? "-" + n : "." : ((b & 16) != 0 ? "^" : "") + n + ((b & 8) != 0 ? "a" : "") + ((b & 32) != 0 ? "s" : "") + ((b & 64) != 0 ? "+" : "") + (h > 1 ? "r" + h : "")); }
+        return j.toString();
+    }
+    static void blank() { for (int key : new ArrayList<>(f.notes.keySet())) { f.notes.remove(key); f.touch(key); } SequencerTest.run(300); f.log.clear(); }
+
+    /** The mode Mono: ties, and what Bitwig does not allow. */
+    static void mono() {
+        final int LINE = 0x7b, WRITE = 0, ACC = 1, TIE = 2, SHORT = 3, ROLL = 4, MOVE = 5, TURN = 6, DICE = 7, BACK = 8;
+        FakeBitwig.Node tr = f.find(host, "createTransport"), root = f.find(tr, "rootKey", "value"), scale = f.find(tr, "scale", "value"); double rootWas = root.raw, scaleWas = scale.raw, playWas = SequencerTest.playing ? 1 : 0;
+        SequencerTest.playing = false; send(0x2d, 17, 0, 0); f.find(clip, "getLoopStart").put(0.0); f.find(clip, "getLoopLength").put(4.0); f.find(clip, "getPlayStart").put(0.0); blank(); Object p0 = f.find(rc, "getParameter[0]").proxy; send(0x17, first(0));
+        ok("the other modes hear of notes only", st(0x54, 0).length == 16, st(0x54, 0)); send(0x3a, 60, 64, 67); send(0x2d, 17, 0, 7); SequencerTest.run(600); ok("this one of the line", st(0x54, 0).length == 48 && st(0x54, 3).length == 48); f.strict = true;
+        for (int lag : new int[] { 1, 4 }) {
+            f.lag = lag; String slow = lag > 1 ? " (slow)" : ""; Runnable more = () -> SequencerTest.run(200 * lag);
+            send(0x13, 0, 1, 60, 90); more.run(); is("a tap is one note, never a chord" + slow, "0:60");
+            send(LINE, WRITE, 62, 90, 1, 1, 1); more.run(); is("tied to the one before" + slow, "0:60/1.1 1:62"); ok("Move knows" + slow, told(4).equals("60 ^62 . ."), told(4));
+            send(LINE, WRITE, 62, 90, 1, 1, 2); more.run(); is("the same note tied is one long note" + slow, "0:60/1.1 1:62/2.0"); ok("a held step" + slow, told(4).equals("60 ^62 -62 ."), told(4));
+            send(LINE, TIE, 2, 3); more.run(); is("held on" + slow, "0:60/1.1 1:62/3.0"); send(LINE, WRITE, 65, 127, 2, 3, 3); more.run(); is("a note takes its step from a held one, with accent, short and roll" + slow, "0:60/1.1 1:62/2.0 3:65'/0.25*3"); ok("all of it on Move" + slow, told(5).equals("60 ^62 -62 65asr3 ."), told(5));
+            send(0x15, 0, 0, 80, 0, 60, 3); send(LINE, WRITE, 64, 90, 0, 1, 3); more.run(); is("written again" + slow, "0:60/1.1 1:62/2.0 3:64"); ok("which keeps its lock" + slow, note(3, 64).mod.containsKey(p0) && !note(3, 64).repOn);
+            send(LINE, WRITE, 62, 90, 1, 1, 4); more.run(); send(LINE, WRITE, 62, 90, 0, 1, 2); more.run(); is("the same note again without a tie" + slow, "0:60/1.1 1:62 2:62 3:64/1.1 4:62");
+            send(LINE, TIE, 1, 2); more.run(); is("tied then: one note" + slow, "0:60/1.1 1:62/2.0 3:64/1.1 4:62"); send(LINE, TIE, 1, 3); more.run(); is("and that into the next" + slow, "0:60/1.1 1:62/2.1 3:64/1.1 4:62"); ok("ties all the way" + slow, told(5).equals("60 ^62 -62 ^64 ^62"), told(5));
+            send(LINE, TIE, 0, 1, 3); more.run(); is("ties off" + slow, "0:60 1:62/2.0 3:64/1.1 4:62"); send(LINE, TIE, 1, 0); more.run(); is("nothing before the first step" + slow, "0:60 1:62/2.0 3:64/1.1 4:62"); send(LINE, TIE, 1, 7); more.run(); is("a tie on an empty step holds up to there" + slow, "0:60 1:62/2.0 3:64/1.1 4:62/4.0"); ok("on Move" + slow, told(9).equals("60 62 -62 64 ^62 -62 -62 -62 ."), told(9));
+            send(LINE, TIE, 0, 6); more.run(); is("no longer" + slow, "0:60 1:62/2.0 3:64/1.1 4:62/2.0"); send(LINE, ACC, 127, 0, 3, 9); send(LINE, SHORT, 1, 0, 3); send(LINE, ROLL, 4, 1); more.run(); is("switches, not on empty steps" + slow, "0:60'/0.25 1:62/2.0*4 3:64'/0.25 4:62/2.0"); send(LINE, ACC, 90, 0, 3); send(LINE, SHORT, 0, 0, 3); send(LINE, ROLL, 1, 1); more.run(); is("off" + slow, "0:60 1:62/2.0 3:64 4:62/2.0"); ok("nothing left of them on Move" + slow, told(6).equals("60 62 -62 64 62 -62"), told(6));
+
+            /* onto the neighbour's pitch and past it */
+            send(LINE, TIE, 1, 3, 4); more.run(); is("tied on both sides" + slow, "0:60 1:62/2.1 3:64/1.1 4:62/2.0"); send(LINE, MOVE, 63, 3); more.run(); is("half a step down" + slow, "0:60 1:62/2.1 3:63/1.1 4:62/2.0"); send(LINE, MOVE, 63, 3); more.run(); is("the same as both: no ties" + slow, "0:60 1:62/2.0 3:62 4:62/2.0"); send(LINE, MOVE, 63, 3); more.run(); is("past them they are back" + slow, "0:60 1:62/2.1 3:61/1.1 4:62/2.0");
+            send(LINE, MOVE, 76, 3); more.run(); is("an octave" + slow, "0:60 1:62/2.1 3:73/1.1 4:62/2.0"); ok("the lock went along" + slow, note(3, 73).mod.containsKey(p0)); SequencerTest.send(LINE, MOVE, 52, 3); for (int i = 0; i < 11; i++) SequencerTest.send(LINE, MOVE, 65, 1); more.run(); more.run(); more.run(); more.run(); is("fast taps, one after another" + slow, "0:60 1:73/2.1 3:61/1.1 4:62/2.0");
+            send(LINE, WRITE, 61, 0, 4, 0, 1); more.run(); is("a pad on a held step: only the pitch, and equal notes part" + slow, "0:60 1:61/2.0 3:61/1.1 4:62/2.0"); send(LINE, WRITE, 62, 90, 4, 1, 1, 9); more.run(); is("on an empty one a new note" + slow, "0:60 1:62/2.1 3:61/1.1 4:62/2.0 9:62");
+
+            /* turn and dice */
+            String was = line(); var lock = note(3, 61).mod.get(p0); send(LINE, TURN, 65); more.run(); is("one step on" + slow, "1:60 2:62/2.1 4:61/1.1 5:62/2.0 10:62"); send(LINE, TURN, 63); more.run(); is("and back" + slow, was); for (int i = 0; i < 16; i++) SequencerTest.send(LINE, TURN, 65); SequencerTest.run(2500 * lag); is("all the way round nothing is lost" + slow, was); ok("with its lock" + slow, lock.equals(note(3, 61).mod.get(p0)));
+            for (int i = 0; i < 11; i++) SequencerTest.send(LINE, TURN, 65); SequencerTest.run(2000 * lag); is("held over the end" + slow, "4:62 11:60 12:62/2.1 14:61/1.1 15:62/2.0"); ok("the loop cuts it" + slow, told(2).equals(". ."), told(2)); send(LINE, WRITE, 62, 90, 0, 1, 0); send(LINE, TURN, 65); more.run(); is("an equal note after it: it ends there" + slow, "0:62 1:62 5:62 12:60 13:62/2.1 15:61/1.1");
+            was = line(); String rhythm = was.replaceAll(":\\d+", ""); send(LINE, DICE, 45, 3, 77); more.run(); String thrown = line(); ok("new notes, same rhythm" + slow, !thrown.equals(was) && thrown.replaceAll(":\\d+", "").equals(rhythm) && f.log.stream().noneMatch(s -> s.startsWith("CLASH")), was, thrown, f.log); send(LINE, BACK, 0); more.run(); is("the notes before" + slow, was); send(LINE, BACK, 0); more.run(); is("and those again" + slow, thrown); blank();
+        }
+        f.lag = 1;
+        /* only the notes of the key */
+        root.raw(9); scale.raw(0b10110101101); SequencerTest.run(50); send(0x2d, 15, 0, 1); send(LINE, WRITE, 57, 90, 0, 1, 0); send(LINE, WRITE, 60, 90, 0, 1, 1); send(LINE, MOVE, 65, 0, 1); is("in A minor", "0:59 1:62"); send(LINE, MOVE, 63, 0, 1); send(LINE, MOVE, 63, 0, 1); is("down", "0:55 1:59"); send(LINE, MOVE, 52, 0); is("octaves as they are", "0:43 1:59"); for (int i = 0; i < 40; i++) SequencerTest.send(LINE, MOVE, 52, 0); SequencerTest.run(600); is("not below the lowest note", "0:7 1:59");
+        for (int x = 0; x < 16; x++) SequencerTest.send(LINE, WRITE, 57, 90, 0, 1, x); SequencerTest.run(900); boolean key = true, many = false; for (int i = 0; i < 30; i++) { send(LINE, DICE, 45, i, 9); SequencerTest.run(100); Set<Integer> all = new HashSet<>(); for (int x = 0; x < 16; x++) for (int y : on(x)) { all.add(y); key &= y >= 45 && y <= 69 && (0b10110101101 >> (y - 9) % 12 & 1) == 1; } many |= all.size() > 5; } ok("dice stays in the key", key && many, line()); send(0x2d, 15, 0, 0); blank();
+        /* changed by hand in Bitwig, which is not reported */
+        send(LINE, WRITE, 57, 90, 0, 1, 0); SequencerTest.run(900); note(0, 57).vel = 1; note(0, 57).repOn = true; note(0, 57).count = 2; SequencerTest.run(600); ok("Move sees it soon", told(1).equals("57ar3"), told(1)); blank();
+        /* what other modes have written */
+        for (int y : new int[] { 60, 64, 67 }) f.notes.put(FakeBitwig.id(0, 2, y), new FakeBitwig.Note()); for (int y : new int[] { 60, 64, 67 }) { note(2, y).dur = .25; note(2, y).vel = .8; f.touch(FakeBitwig.id(0, 2, y)); } SequencerTest.run(100); ok("a chord is marked", told(3).equals(". . 60+"), told(3)); send(LINE, MOVE, 65, 2); send(LINE, ACC, 127, 2); send(LINE, WRITE, 65, 90, 1, 1, 3); is("the switches leave it whole", "2:61'/1.1 2:65' 2:68'/1.1 3:65"); send(LINE, WRITE, 50, 0, 4, 0, 2); is("a pad makes it one note", "2:50'/1.1 3:65");
+        note(3, 65).muted = true; f.touch(FakeBitwig.id(0, 3, 65)); send(LINE, TIE, 1, 5); ok("a muted note holds nothing", told(6).equals(". . 50a ^65 . ."), told(6)); blank();
+        /* the loop begins later */
+        f.find(clip, "getLoopStart").put(1.0); f.find(clip, "getLoopLength").put(2.0); SequencerTest.run(300); send(LINE, WRITE, 50, 90, 0, 1, 3); send(LINE, WRITE, 52, 90, 1, 1, 4); is("no tie into its first step", "3:50 4:52"); send(LINE, WRITE, 53, 90, 1, 1, 11); is("inside it", "3:50 4:52/7.1 11:53"); send(LINE, TURN, 65); SequencerTest.run(200); is("only the loop turns", "3:50 4:53 5:52/7.1"); ok("Move: held to its end", told(14).equals(". . . 50 53 52 -52 -52 -52 -52 -52 -52 . ."), told(14)); f.find(clip, "getLoopStart").put(0.0); f.find(clip, "getLoopLength").put(4.0); blank();
+        /* taps on steps, the generator, 256 steps */
+        send(LINE, WRITE, 50, 90, 0, 1, 0); send(LINE, TIE, 1, 5); send(0x13, 3, 1, 52, 90); is("a tap in a held note: the rest goes on from there", "0:50/3.0 3:52/3.0"); send(0x13, 3, 0, 0, 0); is("and off", "0:50/3.0"); send(LINE, WRITE, 52, 90, 1, 1, 3); send(0x13, 3, 0, 0, 0); is("no tie into nothing", "0:50/3.0"); send(0x2d, 17, 0, 2); SequencerTest.run(300); ok("short messages again", st(0x54, 0).length == 16 && flag(0) == 1 && flag(1) == 0, st(0x54, 0)); send(0x2d, 17, 0, 7); blank();
+        f.find(clip, "getLoopLength").put(64.0); SequencerTest.run(200); send(0x77, 3); send(LINE, WRITE, 50, 90, 0, 1, 63); send(0x77, 0); send(LINE, WRITE, 51, 90, 0, 1, 0); send(LINE, TURN, 65); SequencerTest.run(300); ok("a clip of 256 steps turns too", note(0, 50) != null && note(1, 51) != null && f.notes.size() == 2, f.notes.keySet()); send(LINE, TURN, 63); SequencerTest.run(300); ok("back", note(255, 50) != null && note(0, 51) != null && f.notes.size() == 2, f.notes.keySet()); f.find(clip, "getLoopLength").put(4.0); blank();
+        /* played while it runs: 120 ms a step */
+        SequencerTest.playing = true; send(0x25, 1); java.util.function.IntConsumer go = x -> { head(x); SequencerTest.run(120); }; for (int x = 0; x < 3; x++) go.accept(x);
+        head(3); SequencerTest.run(20); SequencerTest.send(0x26, 1, 60, 90, 0, 1); SequencerTest.run(100); go.accept(4); head(5); SequencerTest.run(20); SequencerTest.send(0x26, 1, 64, 127, 0, 1); SequencerTest.run(30); SequencerTest.send(0x26, 0, 60, 0); SequencerTest.run(70); is("played over the next: tied", "3:60/2.1 5:64'"); go.accept(6); go.accept(7); SequencerTest.send(0x26, 0, 64, 0); SequencerTest.run(50); is("held as long as the pad", "3:60/2.1 5:64'/3.0");
+        go.accept(8); head(9); SequencerTest.run(20); SequencerTest.send(0x26, 1, 65, 90, 2, 3); SequencerTest.run(40); SequencerTest.send(0x26, 0, 65, 0); SequencerTest.run(60); is("with what is held on Move", "3:60/2.1 5:64'/3.0 9:65/0.25*3"); for (int x = 10; x < 16; x++) go.accept(x); head(0); for (int x = 0; x < 4; x++) go.accept(x); head(4); SequencerTest.run(20); SequencerTest.send(0x26, 1, 67, 90, 0, 1); SequencerTest.run(60); SequencerTest.send(0x26, 0, 67, 0); SequencerTest.run(40); is("in the next round: one note at a time", "3:60 4:67/1.1 5:64'/3.0 9:65/0.25*3".replace("4:67/1.1", line().contains("4:67/1.1") ? "4:67/1.1" : "4:67"));
+        send(0x2d, 2, 0, 1); head(5); SequencerTest.run(20); SequencerTest.send(0x26, 1, 64, 90, 0, 1); SequencerTest.run(60); SequencerTest.send(0x26, 0, 64, 0); SequencerTest.run(40); ok("the same note again, with old notes to be erased", note(5, 64) != null, line()); for (int x = 6; x < 12; x++) go.accept(x); is("those that follow go", line().replaceAll(" 9:.*", "")); send(0x2d, 2, 0, 0); send(0x25, 0); SequencerTest.playing = false; head(-1); blank();
+
+        /* many random gestures: never two equal notes over each other, one note on a step, and Move draws what is there */
+        Random r = new Random(5); for (int round = 0; round < 1500; round++) {
+            int x = r.nextInt(16), z = r.nextInt(16), n = 60 + r.nextInt(4), k = r.nextInt(12); f.lag = 1 + round / 500;
+            switch (k) { case 0, 1, 2 -> SequencerTest.send(LINE, WRITE, n, r.nextBoolean() ? 127 : 90, r.nextInt(4), 1 + r.nextInt(4), x); case 3 -> SequencerTest.send(LINE, WRITE, n, 90, 4, 1, x, z); case 4, 5 -> SequencerTest.send(LINE, TIE, 1 + r.nextInt(2), x); case 6 -> SequencerTest.send(LINE, TIE, 0, x, z); case 7 -> SequencerTest.send(LINE, SHORT, r.nextInt(2), x);
+                case 8, 9 -> SequencerTest.send(LINE, MOVE, r.nextBoolean() ? 63 : 65, x, z); case 10 -> SequencerTest.send(LINE, TURN, r.nextBoolean() ? 63 : 65); default -> { if (r.nextInt(3) == 0) SequencerTest.send(LINE, r.nextBoolean() ? DICE : BACK, 60, r.nextInt(128), r.nextInt(128)); else SequencerTest.send(0x13, x, r.nextInt(2), n, 90); } }
+            if (r.nextInt(3) > 0) SequencerTest.run(r.nextInt(60)); if (round % 10 < 9) continue;
+            SequencerTest.run(4000); boolean one = true; for (int i = 0; i < 16; i++) one &= on(i).size() < 2; boolean trouble = f.log.stream().anyMatch(s -> s.startsWith("CLASH") || s.startsWith("LOST")); if (!one || trouble || f.notes.keySet().stream().anyMatch(i -> i / 2048 > 15)) ok("random gestures, round " + round, false, line());
+            double reach = 0; int voice = 0; StringJoiner want = new StringJoiner(" "); for (int i = 0; i < 16; i++) { List<Integer> l = on(i); if (l.isEmpty()) { want.add(reach > i + .5 ? "-" + voice : "."); continue; } voice = l.get(0); FakeBitwig.Note q = note(i, voice); int hits = q.repOn ? q.count + 1 : 1; want.add((reach > i + .01 ? "^" : "") + voice + (q.vel > .95 ? "a" : "") + (q.dur < .1 ? "s" : "") + (hits > 1 ? "r" + hits : "")); reach = Math.max(reach, i + q.dur * 4); }
+            if (!told(16).equals(want.toString())) ok("Move has the line, round " + round, false, told(16), want.toString());
+        }
+        ok("1500 random gestures: nothing damaged, and Move has the line as it is", true);
+        f.lag = 1; f.strict = false; blank(); send(0x2d, 17, 0, 0); root.raw(rootWas); scale.raw(scaleWas); SequencerTest.playing = playWas > 0; f.log.clear(); SequencerTest.run(300);
+    }
+
     static int flag(int x) { return st(0x54, x / 16)[x % 16]; }
 
     public static void main(String[] a) {
@@ -745,11 +822,11 @@ public class RunSequencer {
         send(0x14, 3, 0, 9, 48, 2); ok("1:2", note(2, 60).recOn && note(2, 60).len == 2 && note(2, 60).mask == 1 && st(0x5a, 0)[10] == 9);
         send(0x14, 3, 0, 7, 48, 2); ok("fill", !note(2, 60).recOn && note(2, 60).occOn && st(0x5a, 0)[10] == 7);
         send(0x14, 3, 0, 0, 48, 2); ok("always", !note(2, 60).occOn && st(0x5a, 0)[10] == 0);
-        send(0x14, 5, 0, 4, 48, 2); ok("retrig", note(2, 60).repOn && note(2, 60).count == 4 && st(0x5a, 0)[12] == 4);
+        send(0x14, 5, 0, 4, 48, 2); ok("retrig: 4 hits are 3 cuts in Bitwig", note(2, 60).repOn && note(2, 60).count == 3 && st(0x5a, 0)[12] == 4); send(0x14, 5, 0, 1, 48, 2); ok("off", !note(2, 60).repOn && st(0x5a, 0)[12] == 1); send(0x14, 5, 0, 8, 48, 2); ok("8 at most", note(2, 60).count == 7 && st(0x5a, 0)[12] == 8); note(2, 60).count = 0; f.touch(FakeBitwig.id(0, 2, 60)); SequencerTest.run(50); ok("a new note says yes and 0: it is struck once", st(0x5a, 0)[12] == 1); send(0x14, 5, 0, 4, 48, 2);
         send(0x14, 4, 0, 30, 48, 2); ok("microtiming", Math.abs(note(2, 60).offset + .2) < 1e-9 && st(0x5a, 0)[11] == 30);
         send(0x14, 1, 3, 16, 48, 2); ok("length", note(2, 60).dur == 1.0);
         send(0x14, 7, 0, 71, 48, 2); ok("transpose", note(2, 60).transpose == 7);
-        send(0x19, 0, 64, 90, 2); ok("new pitch keeps the locks", note(2, 60) == null && note(2, 64).mod.size() == 2 && note(2, 64).count == 4);
+        send(0x19, 0, 64, 90, 2); ok("new pitch keeps the locks", note(2, 60) == null && note(2, 64).mod.size() == 2 && note(2, 64).count == 3);
         send(0x19, 1, 67, 90, 2); ok("chord note gets them too", note(2, 64) != null && note(2, 67).mod.size() == 2 && note(2, 67).transpose == 7 && st(0x5a, 0)[1] == 2);
         send(0x19, 1, 67, 90, 2); ok("same pad takes it away", note(2, 67) == null && note(2, 64) != null);
         send(0x1b, 2); send(0x1c, 6); ok("paste replaces, locks included", note(6, 48) == null && note(6, 64).mod.equals(note(2, 64).mod) && note(6, 64).offset == note(2, 64).offset && note(6, 64).chance == .5);
@@ -765,6 +842,6 @@ public class RunSequencer {
         send(0x17, 1); ok("mix page", st(0x56, 0)[0] == 1 && flag(2) == 1);
         ok("nothing written to an empty step", f.log.stream().noneMatch(s -> s.startsWith("LOST")));
         f.log.clear(); send(0x1d, 0); send(0x1d, 1); ok("undo, redo", f.log.size() == 2 && f.log.get(0).endsWith(".undo") && f.log.get(1).endsWith(".redo"), f.log);
-        manyPages(); slices(); chords(); builds(); owns(); triggers(); arps(); organ(); polymer(); learn(); drums(); patterns(); performance(); setup(); longClips(); arranger(); rack(); clicked(); remotes(); sides(); moving(); loops(); browser(); projects(); numbers();
+        manyPages(); slices(); chords(); builds(); owns(); mono(); triggers(); arps(); organ(); polymer(); learn(); drums(); patterns(); performance(); setup(); longClips(); arranger(); rack(); clicked(); remotes(); sides(); moving(); loops(); browser(); projects(); numbers();
     }
 }

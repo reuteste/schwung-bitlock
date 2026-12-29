@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.0
+
+- **New pad mode Mono**, for basslines and leads: Shift + step 8, turn to `MONO`. Two rows of pads play notes. The upper pads set accent, tie, short and roll for a step, move its note by a half step or an octave, turn the whole line and throw new notes. A little figure on the screen plays the line.
+- **Write step by step**: in Mono, press Record while Bitwig stands still. Each pad you play fills one step and goes on to the next.
+- Fixed: a step was struck once more than `RETRG` said. Now 3 are 3. Steps you have already made sound as before, but their number is one higher: a step set to 4 now reads 5, which is what you hear.
+- Both halves changed. Update Bitlock on Move and in Bitwig together.
+
 ## 0.15.1
 
 - Fixed: a Sweep made with Bitwig's `Convert to` from a Filter+ showed dials on its first page. Now it shows its two filters and the LFO.

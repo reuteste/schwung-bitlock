@@ -1,4 +1,4 @@
-# Wire format, version 11
+# Wire format, version 12
 
 Every message: `F0 7D 42 4C <type> <data...> F7`, all data bytes below 80. At most 158 bytes.
 
@@ -12,7 +12,7 @@ sent, so a slow link skips intermediate values and never falls behind.
 | 51 TRANSPORT | 0, playing, tempo x10 (hi, lo), fill, arranger (1 it is being recorded, 2 clips play in place of it on some track), beats left of the count-in |
 | 52 NOTES | 0, up to 16 notes sounding on the selected track |
 | 53 CLIP | 0, exists, end of the loop (its low 7 bits), what the track can hold: 1 notes, 2 audio, end (high bits), start of the loop (hi, lo), which 64 steps are on Move (0-3), length of a step (0 1/4, 1 1/8, 2 1/16, 3 1/32, 4 1/8 triplet, 5 1/16 triplet), loop on, play start (hi, lo). All in steps, at most 256 |
-| 54 STEPS | step page 0-3, 16 bytes: 1 trig, 2 locked, 4 all its notes are muted |
+| 54 STEPS | step page 0-3, 16 bytes: 1 trig, 2 locked, 4 all its notes are muted. In pad mode 7 also 8 accent, 16 tied to the note before (without a trig: that note sounds on here), 32 shorter than half a step, 64 several notes; then 16 notes, the one that sounds on each step, and 16 times how often it is struck |
 | 55 HEAD | 0, step being played among the 64 on Move, 127 for none; which 64 it is in, 127 for none |
 | 56 PAGE | 0, page, device count, per device its number and how many pages (up to 16), length of device name (+64: the device is off), device name, page name. 1: a new page is being filled by clicks in Bitwig, the knob it waits for (0-7, 127 none) |
 | 57 PARAM | knob 0-7, exists (3: a clicked knob that is not kept yet, so it goes when another one is clicked), option count (0 = continuous), value (hi, lo), text length, text, name |
@@ -80,7 +80,7 @@ sent, so a slow link skips intermediate values and never falls behind.
 | 23 LANE | note of the drum the steps show |
 | 24 PAD BASE | note of the first pad |
 | 25 REC | 1 or 0 |
-| 26 PLAYED | 1 down / 0 up, note, velocity: only while recording |
+| 26 PLAYED | 1 down / 0 up, note, velocity: only while recording. In pad mode 7 also 1 tied + 2 short, and how often it is struck |
 | 27 KNOB REC | page, knob, value (14 bit): locks each coming trig until KNOB FREE |
 | 28 KNOB FREE | page, knob |
 | 29 MORPH | 14 bit |
@@ -117,6 +117,7 @@ sent, so a slow link skips intermediate values and never falls behind.
 | 78 TRANSPOSE | 64 + half steps: the whole clip |
 | 79 ARRANGE | 0 record into the arranger, or end it / 1 the arranger plays again on all tracks |
 | 7A LEARN | 1, device number as in PAGE: make a new Remote Controls page there (or use the page shown, if it has no knob) and wait for clicks on knobs in Bitwig / 0 end it |
+| 7B LINE | what, value, ...: only in pad mode 7. 0 a note: note, velocity, 1 tied + 2 short + 4 only the pitch if there is a note, how often it is struck, steps 0-63. 1 accent: velocity, steps. 2 tie: 0 off / 1 on / 2 hold in place of what is there, steps. 3 short: 0 / 1, steps. 4 roll: 1-8, steps. 5 move: 64 + half steps, steps; one step up or down stays in the key if the pads do. 6 turn the loop: 63 back / 65 on. 7 new notes: the lowest root, two bytes of chance. 8 the notes before that: 0 |
 
 Settings: 0 absolute locks, 1 record off the grid, 2 erase old notes, 3 new take, 4 swing, 5 its amount, 6 its rate, 7 accent, 8 its rate,
 9 fixed velocity, 10 tempo x10, 11 click, 12 its volume, 13 key, 14 scale, 15 pads in key, 16 launch quantize of the clip (0 as the project), 17 pad mode of the track (0 auto, 1 drum, 2 keys, 3 chord, 4 trigger, 5 build, 6 own),

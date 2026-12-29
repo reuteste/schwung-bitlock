@@ -9,7 +9,8 @@ final class Performance {
     private static final int KNOBS = 8;
     private static final double TINY = 0.0005;
 
-    private record Note(int step, int key, int velocity, double offset, long at) { }
+    /** flags and hits: only in the mode MONO, as in Line. */
+    private record Note(int step, int key, int velocity, double offset, long at, int flags, int hits) { }
     private record Turn(Parameter knob, double value) { }
     private static final class Base { final double from; long at; Base(double from) { this.from = from; } }
     /** One knob in the scenes of its track. NaN: not in that scene. */
@@ -52,7 +53,7 @@ final class Performance {
         switch (type) {
             case Link.REC -> { boolean was = rec; rec = d[0] == 1; if (was && !rec) endAll(); modeDirty = true; dropped(); if (rec && !was) seq.newTake(); if (rec && seq.playing()) seq.withClip(() -> { }); }
             case Link.PLAYED -> { if (Sequencer.need(d, 3) && !seq.triggers().arpeggiates()) {   /* an arpeggio is recorded by Bitwig */
-                 if (d[0] == 1) down(d[1], d[2]); else up(d[1]); } }
+                 if (d[0] == 1) down(d[1], d[2], d.length > 4 ? d[3] : 0, d.length > 4 ? d[4] : 1); else up(d[1]); } }
             case Link.KNOB_REC -> { Parameter q = knob(d, 0); if (q != null && Sequencer.need(d, 4)) turns.put(d[0] * KNOBS + d[1], new Turn(q, Sequencer.share(d[2] << 7 | d[3]))); }
             case Link.KNOB_FREE -> { if (Sequencer.need(d, 2)) turns.remove(d[0] * KNOBS + d[1]); }
             case Link.MORPH -> { if (Sequencer.need(d, 2)) { morph(Sequencer.share(d[0] << 7 | d[1])); } }
@@ -121,7 +122,7 @@ final class Performance {
 
     private int after(int x) { return x + 1 < seq.to() ? x + 1 : Math.min(seq.from(), Sequencer.LONG - 1); }
 
-    private void down(int note, int velocity) {
+    private void down(int note, int velocity, int flags, int hits) {
         int x = seq.head(), latch = seq.setup().latch();
         /* with latch the notes before end now, not when their pads were let go */
         if (latch == 1 && down.isEmpty()) endAll();
@@ -130,7 +131,10 @@ final class Performance {
         if (!rec || !seq.playing() || x < 0) return;
         double late = Math.max(0, Math.min(1, (seq.now() - headAt) / seq.stepMs()));
         boolean next = late >= .5;
-        Note n = new Note(next ? after(x) : x, note, Math.max(1, velocity), isFree ? (next ? late - 1 : Math.min(.49, late)) : 0, seq.now());
+        int step = next ? after(x) : x;
+        /* another pad is held since a step before: these two are tied */
+        if (sounding.values().stream().anyMatch(m -> m.step != step)) flags |= Line.TIED;
+        Note n = new Note(step, note, Math.max(1, velocity), isFree ? (next ? late - 1 : Math.min(.49, late)) : 0, seq.now(), flags, hits);
         sounding.put(note, n);
         if (seq.setup().on(Setup.REPLACE)) replace(n);
         if (seq.arranger().writes()) { sounding.remove(note); return; }
@@ -141,13 +145,13 @@ final class Performance {
     /** A note of Trigger mode: it has sounded exactly on this step. */
     void played(int x, int note, int velocity) {
         if (!rec) return;
-        Note n = new Note(x, note, velocity, 0, seq.now());
+        Note n = new Note(x, note, velocity, 0, seq.now(), 0, 1);
         if (seq.setup().on(Setup.REPLACE)) replace(n);
         if (!seq.arranger().writes()) write(n);
     }
 
     /** A note was given to the arpeggiator, whose notes Bitwig records. Only the old ones are ours to take away. */
-    void arpeggio(int note) { if (rec && seq.playing() && seq.head() >= 0 && seq.setup().on(Setup.REPLACE)) replace(new Note(seq.head(), note, 1, 0, seq.now())); }
+    void arpeggio(int note) { if (rec && seq.playing() && seq.head() >= 0 && seq.setup().on(Setup.REPLACE)) replace(new Note(seq.head(), note, 1, 0, seq.now(), 0, 1)); }
 
     /** A pad is pressed harder or less hard. */
     void pressed(int note, int value) { if (sounding.containsKey(note)) force.merge(note, value, Math::max); }
@@ -159,7 +163,7 @@ final class Performance {
         Erase e = new Erase();
         e.next = after(n.step); e.left = seq.to() - seq.from() - 1;
         erasing.put(lane, e);
-        seq.erase(n.step, lane);
+        if (!seq.line().on()) seq.erase(n.step, lane);   /* a line has room for one note on a step anyway */
     }
 
     private void erase(int upTo) {
@@ -172,7 +176,8 @@ final class Performance {
     }
 
     private void write(Note n) {
-        if (seq.has(n.step, n.key)) seq.at(n.step, n.key).setVelocity(n.velocity / 127.0);   /* keeps its locks */
+        if (seq.line().on()) seq.line().play(n.step, n.key, n.velocity, n.flags, n.hits, 0);
+        else if (seq.has(n.step, n.key)) seq.at(n.step, n.key).setVelocity(n.velocity / 127.0);   /* keeps its locks */
         else seq.place(n.step, n.key, n.velocity);
         if (Math.abs(n.offset) > .02) seq.later(n.step, n.key, s -> s.setOffset(n.offset));
     }
@@ -186,7 +191,8 @@ final class Performance {
         if (n == null) return;
         if (hard != null && hard > 0) seq.later(n.step, n.key, s -> s.setPressure(hard / 127.0));
         long steps = Math.round((seq.now() - n.at) / seq.stepMs());
-        if (steps > 1) seq.later(n.step, n.key, s -> s.setDuration(Math.min(steps, seq.to()) * seq.step()));
+        if (seq.line().on()) { if (steps > 1 && (n.flags & Line.CUT) == 0) seq.later(n.step, n.key, s -> seq.line().ended(n.step, n.key, (int) steps)); }
+        else if (steps > 1) seq.later(n.step, n.key, s -> s.setDuration(Math.min(steps, seq.to()) * seq.step()));
     }
 
     /* ---------- absolute locks: when the knob rests, its locks are rewritten so that they sound as before */

@@ -82,6 +82,7 @@ final class Sequencer {
     private final DoubleSupplier tempo;
     private final Performance perf;
     private Triggers triggers;
+    private final Line line = new Line(this);
     private final Rack rack;
     private final Setup setup;
     private final Mixer mixer;
@@ -152,7 +153,7 @@ final class Sequencer {
         perf = new Performance(this, host);
         for (int x = 0; x < LONG; x++) notes.add(new TreeSet<>());
 
-        clip = track.createLauncherCursorClip("BITLOCK_CLIP", "Bitlock", LONG, 128);
+        clip = track.createLauncherCursorClip("BITLOCK_CLIP", "Bitlock", LONG + Line.SPARE, 128);
         clip.setStepSize(STEP);
         clip.addNoteStepObserver((NoteStepChangedCallback) this::note);
         clip.exists().addValueObserver((BooleanValueChangedCallback) v -> refresh());
@@ -217,7 +218,7 @@ final class Sequencer {
     boolean here() { return clip.exists().get() && (pattern < 0 || clip.clipLauncherSlot().sceneIndex().get() == pattern); }
     /** The step, or none when it is not among those on Move; and in which 64 it is. */
     private void sendHead() { int x = head(); link.set(Link.HEAD, 0, new byte[] { (byte) (shown(x) ? x - base : NONE), (byte) (x < 0 ? NONE : x / STEPS) }); }
-    private void refresh() { clipSince = clock.getAsLong(); clip(); sendHead(); reread(); heldDirty = drumsDirty = true; }
+    private void refresh() { clipSince = clock.getAsLong(); line.letGo(); clip(); sendHead(); reread(); heldDirty = drumsDirty = true; }
     /** All steps on Move are read again, over the next ticks. */
     private void reread() { dirty.clear(); dirty.set(base, base + STEPS); }
     private boolean shown(int x) { return x >= base && x < base + STEPS; }
@@ -355,7 +356,7 @@ final class Sequencer {
         if (at == trackAt && is.equals(trackIs)) return;
         perf.dropped();
         trackAt = at; trackIs = is; held = -1; base = 0; heldDirty = layoutDirty = true;
-        waiting.clear(); onClip.clear();
+        waiting.clear(); onClip.clear(); line.letGo();
         if (triggers != null) triggers.letGo();
         rack.trackChanged();
         take = -1; takeArmed = false;
@@ -375,6 +376,7 @@ final class Sequencer {
         link.set(Link.CLIP, 0, new byte[] { (byte) (here() ? 1 : 0), (byte) (end & 127), (byte) ((track.canHoldNoteData().get() ? 1 : 0) | (track.canHoldAudioData().get() ? 2 : 0)),
             (byte) (end >> 7), (byte) (start >> 7), (byte) (start & 127), (byte) (base / STEPS), (byte) (setup == null || triggers == null || triggers.on() ? 2 : setup.grid(trackAt)), (byte) (looped() ? 1 : 0), (byte) (play >> 7), (byte) (play & 127) });
         if (setup != null) setup.clipChanged();
+        if (line.on()) stepsDirty = true;   /* no tie goes over the end of the loop */
     }
 
     private int steps(double beats) { return (int) Math.max(0, Math.min(LONG, Math.round(beats / step))); }
@@ -475,6 +477,7 @@ final class Sequencer {
         findClip(now);
         followPattern(now);
         runWaiting(now);
+        line.tick();
         triggers.tick(now);
         perf.tick(now);
         rack.tick(now);
@@ -586,11 +589,10 @@ final class Sequencer {
     }
 
     private void sendSteps() {
-        for (int p = 0; p < STEPS / 16; p++) {
-            byte[] b = new byte[16];
-            for (int i = 0; i < 16; i++) { int x = p * 16 + i; b[i] = (byte) (here(base + x).isEmpty() ? 0 : 1 | (locked[x] ? 2 : 0) | (silent[x] ? 4 : 0)); }
-            link.set(Link.STEPS, p, b);
-        }
+        byte[][] all = new byte[STEPS / 16][line.on() ? 48 : 16];
+        for (int x = 0; x < STEPS; x++) all[x / 16][x % 16] = (byte) (here(base + x).isEmpty() ? 0 : 1 | (locked[x] ? 2 : 0) | (silent[x] ? 4 : 0));
+        if (line.on()) line.tell(base, all);
+        for (int p = 0; p < all.length; p++) link.set(Link.STEPS, p, all[p]);
         byte[] m = new byte[KNOBS * 10];
         for (int k = 0; k < KNOBS; k++) for (int x = 0; x < STEPS; x++) if (lockedAt[k][x]) m[k * 10 + x / 7] |= (byte) (1 << x % 7);
         link.set(Link.LOCKED_AT, 0, m);
@@ -621,7 +623,7 @@ final class Sequencer {
             b[9] = b7(s.isChanceEnabled() ? s.chance() * 100 : 100);
             b[10] = (byte) condition(s);
             b[11] = b7(s.offset() * 100 + 50);
-            b[12] = b7(s.isRepeatEnabled() ? Math.max(1, s.repeatCount()) : 1);
+            b[12] = b7(hits(s));
             int curve = (int) Math.round(s.repeatCurve() * 100) + 100;
             b[13] = (byte) (curve >> 7); b[14] = (byte) (curve & 127);
             b[15] = b7(s.transpose() + 64);
@@ -708,6 +710,7 @@ final class Sequencer {
                 show(pages.get(d[0]));
             }
             case Link.LEARN -> learn.command(d);
+            case Link.LINE -> withClip(() -> line.command(d));
             case Link.TRIG -> { if (need(d, 4) && d[0] < STEPS) { int x = base + d[0]; withClip(() -> trig(x, d[1] == 1, d[2], d[3])); } }
             case Link.FIELD -> { if (need(d, 5)) { int[] at = on(d, 4); withClip(() -> each(at, 0, d[3], s -> field(s, d[0], d[1] << 7 | d[2]))); } }
             case Link.LOCK -> {
@@ -786,7 +789,7 @@ final class Sequencer {
 
     static boolean need(int[] d, int n) { return d.length >= n; }
     /** The steps Move names from there on, counted from the start of the clip. */
-    private int[] on(int[] d, int from) { return Arrays.stream(d, Math.min(from, d.length), d.length).filter(x -> x < STEPS).map(x -> base + x).toArray(); }
+    int[] on(int[] d, int from) { return Arrays.stream(d, Math.min(from, d.length), d.length).filter(x -> x < STEPS).map(x -> base + x).toArray(); }
 
     private void scrollPads(int base) {
         padBase = Math.max(0, Math.min(112, base));
@@ -802,12 +805,13 @@ final class Sequencer {
     }
 
     private void trig(int x, boolean on, int note, int velocity) {
+        if (line.on()) { if (!on) line.clear(x); else if (here(x).isEmpty()) line.play(x, note, velocity, 0, 1, 0); return; }
         if (!on) clear(x);
         else if (here(x).isEmpty()) for (int n : tones(note)) clip.setStep(0, x, n, velocity, step);
     }
 
     /** The notes of a new trig: the chosen drum, the note Move names, or in a chord mode the chord above it. */
-    private int[] tones(int note) { return drums ? new int[] { lane } : setup.mode(trackAt) > 2 && chord.length > 0 && chord[0] == note ? chord : new int[] { note }; }
+    private int[] tones(int note) { return drums ? new int[] { lane } : setup.mode(trackAt) > 2 && !line.on() && chord.length > 0 && chord[0] == note ? chord : new int[] { note }; }
 
     void clear(int x) {
         waiting.removeIf(w -> w.step == x);
@@ -861,7 +865,7 @@ final class Sequencer {
                 if (s.isOccurrenceEnabled() != when) s.setIsOccurrenceEnabled(when);
             }
             case 4 -> s.setOffset((v - 50) / 100.0);
-            case 5 -> { if (v > 1) s.setRepeatCount(v); s.setIsRepeatEnabled(v > 1); }
+            case 5 -> { hits(s, v); line.look(); }
             case 6 -> s.setRepeatCurve((v - 100) / 100.0);
             case 7 -> s.setTranspose(v - 64);
             case 8 -> { if (v > 1) cycle(s, Math.min(8, v), s.isRecurrenceEnabled() ? s.recurrenceMask() : 1); s.setIsRecurrenceEnabled(v > 1); }
@@ -877,6 +881,10 @@ final class Sequencer {
             default -> { }
         }
     }
+
+    /** How often a note is struck. Bitwig counts the cuts instead, so 2 makes three (measured in 6.2 Beta 3); below 0 it is a rate, and new notes have 0. */
+    static int hits(NoteStep s) { return s.isRepeatEnabled() ? Math.max(0, s.repeatCount()) + 1 : 1; }
+    static void hits(NoteStep s, int n) { if (n > 1) s.setRepeatCount(n - 1); s.setIsRepeatEnabled(n > 1); }
 
     /** Never a cycle in which the note is not played at all. */
     private static void cycle(NoteStep s, int length, int mask) { int m = mask & (1 << length) - 1; s.setRecurrence(length, m == 0 ? 1 : m); }
@@ -969,6 +977,8 @@ final class Sequencer {
     Triggers triggers() { return triggers; }
     Places places() { return places; }
     Loops loops() { return loops; }
+    Line line() { return line; }
+    void stepsChanged() { stepsDirty = true; }
     Arranger arranger() { return arranger; }
     Performance performance() { return perf; }
 
@@ -1049,7 +1059,12 @@ final class Sequencer {
     Link link() { return link; }
     void touch(int x) { if (shown(x)) dirty.set(x); }
     void later(int x, int key, Consumer<NoteStep> work) { waiting.add(new Waiting(x, Set.of(key), now(), now() + 1500, work)); }
-    void place(int x, int note, int velocity) { clip.setStep(0, x, note, velocity, step); }
+    void place(int x, int note, int velocity) { place(x, note, velocity, 1); }
+    /** length: in steps */
+    void place(int x, int note, int velocity, double length) { clip.setStep(0, x, note, velocity, length * step); }
+    void remove(int x, int key) { clip.clearStep(key >> 7, x, key & 127); }
+    /** To another step or pitch, with its locks and all else. */
+    void move(int x, int key, int dx, int dy) { clip.moveStep(key >> 7, x, key & 127, dx, dy); }
     boolean has(int x, int key) { return here() && notes.get(x).contains(key); }
 
     /* ---------- clips */

@@ -1,6 +1,6 @@
 // Pictures for the manual, made by Bitlock itself: its screens as small PNGs, and the lights of pads, steps and buttons as colours.
 import { readFileSync } from "node:fs"; import { deflateSync } from "node:zlib";
-import { stage, DEVICES, PATCHES } from "../test/stage.mjs"; import { own, CC } from "../test/own.mjs"; import { scaleValues } from "../test/scales.mjs"; import { V } from "../move/link.mjs";
+import { stage, DEVICES, PATCHES, steps as lineOf } from "../test/stage.mjs"; import { own, CC } from "../test/own.mjs"; import { scaleValues } from "../test/scales.mjs"; import { V } from "../move/link.mjs";
 
 /* 128 x 64 dots, or w x h, one bit each */
 const table = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ n >>> 1 : n >>> 1; return n >>> 0; });
@@ -36,6 +36,7 @@ export async function shoot() {
     value(V.MODE, 5); value(V.SWITCHES, 8192 | 0b111); keep("build"); const pad = (p, name) => { dev.in(0x90, 68 + p, 90); keep(name); dev.in(0x80, 68 + p, 0); run(2200); }; pad(0, "build played"); pad(19, "build switch"); value(V.SWITCHES, 8192 | 0b111);
     value(V.MODE, 6); const mine = (q, ...l) => state(T.CHORDS, q, ...[0, 1, 2, 3].flatMap((i) => [(l[i] ?? []).length, ...(l[i] ?? [])]));
     mine(0, [45, 52, 57, 60], [41, 48, 57, 60], [48, 52, 55, 64], [43, 50, 55, 59]); mine(1, [50, 53, 57, 60], [40, 52, 55, 62], [45, 52, 59, 60, 64], []); run(); pad(0, "own played"); keep("own"); pad(22, "own key");
+    value(V.MODE, 7); state(T.STEPS, 0, ...lineOf("45a -45 57 ^60 . 45s 45s 64ar3 -64 ^62 60 . 48a ^50 ^52 57r2")); run(2600); keep("mono"); trigs(1, 0, 0, 3, 0, 0, 3, 0, 1, 0, 0, 1, 0, 0, 1, 0); run();
     value(V.MODE, 1); state(T.DRUMS, 0, 1, 36, 38, 3, 3, 3, 1, 1, 1, 1, 3, 1, 1, 0, 0, 0, 0, 0, 0, ...bytes("Snare")); keep("drum"); state(T.DRUMS, 0, 0, 36, 36, ...Array(16).fill(0));
     /* the rhythm of Trigger mode with three pads held */
     value(V.MODE, 4); { const on = [0, 3, 6, 10, 12], b = Array(10).fill(0); on.forEach((x) => b[Math.floor(x / 7)] |= 1 << x % 7); state(T.TRIGGERS, 0, 16, ...b); } run(); for (const p of [8, 11, 14]) dev.in(0x90, 68 + p, 90); keep("trigger"); for (const p of [8, 11, 14]) dev.in(0x80, 68 + p, 0); run(2200); value(V.MODE, 2);

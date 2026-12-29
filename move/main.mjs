@@ -9,7 +9,7 @@ import { Mirror, NONE, KNOBS, STEPS, LONG, TRACKS, STRIPS, MASTER, hiLo, to14, a
 import { MODES, modeOf } from "./modes/index.mjs";
 import { scaleOf } from "./modes/melodic.mjs";
 import { header, touchHeader, picturePage, emptyPage, chainPage } from "./look.mjs"; import { ICONS, iconOf, fullName } from "./icons.mjs"; import { OWN, trackFace } from "./faces/own.mjs";
-import { mixerPage, crossPage, typePage, levelBars, tunerPage, clipsPage, tracksPage, lengthPage, countPage, chordPage, listPage, filterLine, filterPage, connectPage, fadeHeader } from "./screens.mjs";
+import { mixerPage, crossPage, typePage, levelBars, tunerPage, clipsPage, tracksPage, lengthPage, countPage, chordPage, linePage, listPage, filterLine, filterPage, connectPage, fadeHeader } from "./screens.mjs";
 import { shortName, shortNames, shortOption, startOf } from "./names.mjs";
 import { UsbSound, OFF } from "./usbsound.mjs";
 import { faceFor, smallFor } from "./faces/index.mjs"; import { slicePicture } from "./faces/slices.mjs"; import { SLICE, COUNT, LEAST, sliceAt, valueOf, lockTo, countOf } from "./slices.mjs"; import { SHAPES, height, away } from "./shapes.mjs";
@@ -126,6 +126,7 @@ const m = new Mirror(ledFor);
 const ui = { spage: 0, oct: 0, note: 48, touch: -1, trigPage: 0, panel: -1, local: [2, 100, 0, 1, 0, 0, 0, 1, 30, 0, 0, 0], shaped: null, bank: 0, fader: 0, take: 0, picker: -1, copied: false, chord: false, used: false, downAt: 0, toast: "", toastTo: 0, wantPage: -1, wantTo: 0, wantLen: 0, lenTo: 0,
     arming: null, arranging: false, menu: 0, menuUsed: false, menuAt: 0, from: -1, clip: null, scenes: 0, rows: NO_ROWS, cursor: 0, named: "",   /* menu: which screen is open. clip: the one being copied, scenes: the first or second eight, rows: the tracks Bitwig was told, cursor: the line in the list of tracks, named: as rows, for the mixer */
     root: 0, slot: 0, force: 100, onStep: null, lent: new Map(), faceTo: 0,   /* of BUILD and OWN: the chord played last in each, how hard, the one on the held steps, the upper pads held now, and until when the screen shows the chord */
+    line: { cur: 0, last: -1, head: NONE, headAt: 0, dice: 0, note: null, writes: false, at: "" }, pageTo: 0,   /* of MONO: the chosen step and the one written last, of the 64 here. pageTo: until when a knob page stays that was just turned to */
     newTrack: -1, leave: -1, slicesUp: 0, loading: false, listed: 0, onAdd: false, failed: 0, places: [], filterTurn: 0, carry: null, typing: false, words: "", refused: -1,
     tools: -1, gen: GEN.map((F) => F.def) };   /* from: the pattern being copied */
 const btn = new Set();        /* buttons held now, by CC */
@@ -143,6 +144,7 @@ const faders = new Map();      /* track -> the same, in the mixer */
 let morph = null;               /* { v, at, sentAt, dirty }: the volume knob, fading between scenes */
 const tops = Array.from({ length: STRIPS * 2 }, () => ({ v: 0, at: 0 }));   /* the highest point of each level, held for a second */
 let ear = null, heardAt = 0;     /* the last note a Tuner heard, which stays for a moment */
+let struck = null;               /* { n, to }: a note that is only heard, while nothing plays */
 let steps = [], lane = -1, now = 0, redraw = true, drawnAt = 0;
 
 const link = new Link((p) => move_midi_external_send(p), (type, i, d) => {
@@ -202,7 +204,8 @@ const audio = () => !!m.track && m.clip.audio && !m.clip.notes;   /* its steps a
 const isOn = (x) => guess.has(x) ? guess.get(x).on : rhythmic() ? m.rhythm.on[x] : !!(m.flags[x] & 1);
 const silent = (x) => !rhythmic() && !!(m.flags[x] & 4);   /* a step with notes that are all muted */
 const env = { m, ui, C, T, link, toast, noteName, holding, steps: () => steps, flushKnobs, releaseAll, renote, now: () => now, copying: () => btn.has(C.MoveCopy), get: (id) => Math.round(setting(id)), put: (id, v) => { sets.set(id, { v, at: now, sentAt: now, dirty: false }); setNow(id, v); },
-    chord: (i) => { const d = drafts.get(i); return d && now - d.at < ECHO ? d.notes : m.chords[i]; }, store: (i, notes) => { drafts.set(i, { notes, at: now }); link.cmd(T.OWN_CHORD, [i, ...notes]); }, pressed: (p) => pads.has(p), show: () => { ui.faceTo = now + FACE; redraw = true; } };   /* what a mode may use */
+    chord: (i) => { const d = drafts.get(i); return d && now - d.at < ECHO ? d.notes : m.chords[i]; }, store: (i, notes) => { drafts.set(i, { notes, at: now }); link.cmd(T.OWN_CHORD, [i, ...notes]); }, pressed: (p) => pads.has(p), show: () => { ui.faceTo = now + FACE; redraw = true; },
+    shift: () => btn.has(C.MoveShift), fixed: (v) => fixed(v), runs: () => runs(), first: () => first(), start: () => m.clip.exists ? m.clip.start : 0, end: () => seqLen(), pageAt: () => pageAt(), page: (n) => stepPage(n), others: (p) => heldNotes(false, p).size > 0, lastPad: () => [...pads.values()].filter((l) => l.length).at(-1)?.[0] ?? null, pluck, stepMs: () => 60000 / (m.bpm || 120) / beatLen() };   /* what a mode may use */
 const mode = () => modeOf(m, m.values[V.MODE].v), rhythmic = () => !!mode().rhythm;   /* the steps are not the clip but the rhythm of Trigger mode */
 const anyTrigger = () => m.rhythm.on.some((_, x) => isOn(x));
 const seqLen = () => rhythmic() ? m.rhythm.len : m.clip.exists ? m.clip.len : 16;
@@ -215,7 +218,7 @@ function stepPage(n) {
         if (holding()) return toast("LET GO FIRST");
         link.cmd(T.WINDOW, [w]); m.clip.window = w; m.flags.fill(0); m.lockedAt.forEach((l) => l.fill(false)); m.head = NONE; guess.clear();   /* Bitwig sends them at once */
     }
-    ui.spage = n & 3;
+    ui.spage = n & 3; mode().paged?.(env);
 }
 /* steps of a beat and of a bar, by the length of a step as in STEP_LENGTHS */
 const beatLen = () => rhythmic() ? 4 : [1, 2, 4, 8, 3, 6][m.clip.grid] ?? 4, barLen = () => beatLen() * 4;
@@ -243,7 +246,10 @@ function renote() {
     for (const n of was.keys()) if (!is.has(n)) link.note(false, n, 0); for (const [n, p] of is) if (!was.has(n)) link.note(true, n, hit.get(p) ?? 100);
     for (const n of wrote.keys()) if (!writes.has(n)) link.cmd(T.PLAYED, [0, n, 0]); if (live) for (const [n, p] of writes) if (!wrote.has(n)) link.cmd(T.PLAYED, [1, n, hit.get(p) ?? 100]);
 }
-function releaseAll() { for (const [p, notes] of pads) if (!hand.has(p)) for (const n of notes) link.note(false, n, 0); pads.clear(); taken.clear(); ui.lent.clear(); if (hand.size) { hand.clear(); sendHand(); } }
+/* a note to be heard, as long as a tap. Not while something plays, and not where notes stay on by themselves */
+function pluck(n) { endPluck(); if (m.playing || !link.up || setting(V.LATCH)) return; if (link.note(true, n, 90)) struck = { n, to: now + 170 }; }
+function endPluck() { if (struck && !heldNotes().has(struck.n)) link.note(false, struck.n, 0); struck = null; }
+function releaseAll() { endPluck(); for (const [p, notes] of pads) if (!hand.has(p)) for (const n of notes) link.note(false, n, 0); pads.clear(); taken.clear(); ui.lent.clear(); if (hand.size) { hand.clear(); sendHand(); } }
 /* what is held, for Bitwig to play in the rhythm */
 function sendHand() { const l = []; for (const [p, v] of hand) for (const n of pads.get(p)) l.push(n, v); link.cmd(T.HAND, [l.length / 2, ...l]); }
 function dropHold() { steps = []; edits.clear(); ui.chord = false; ui.onStep = null; }   /* ui.trigPage stays: the next step opens on the same page */
@@ -260,7 +266,7 @@ function sendEdit(k, e) {
 const flushEdits = () => { for (const [k, e] of edits) sendEdit(k, e); };
 const side = () => (morph ? morph.v : m.scenes.morph) < .5 ? 0 : 1, sceneEdit = () => btn.has(C.MoveSample) && !holding();
 function quant(f, v, list = FIELDS) { const F = list[f]; return clamp(Math.round(v / F.q) * F.q, F.min, F.max); }
-function setPage(i) { flushEdits(); edits.clear(); i = clamp(i, 0, m.page.count - 1); if (i === pageNow()) return; ui.wantPage = i; ui.wantTo = now + 500; link.cmd(T.PAGE_CMD, [i]); }
+function setPage(i) { flushEdits(); edits.clear(); i = clamp(i, 0, m.page.count - 1); if (i === pageNow()) return; ui.wantPage = i; ui.wantTo = now + 500; ui.pageTo = now + 1500; link.cmd(T.PAGE_CMD, [i]); }
 
 /* clip length: what was just asked for counts until Bitwig has caught up, so a quick jog turn loses nothing */
 const lenNow = () => now < ui.lenTo ? ui.wantLen : seqLen();
@@ -428,7 +434,7 @@ function stepDown(x) {
     if (m.browser.open) return;
     ui.tools = -1; ui.newTrack = -1;
     if (!holding()) { ui.used = false; ui.downAt = now; ui.picker = -1; link.cmd(T.HOLD, [x]); knobs.clear(); } else ui.used = true;
-    steps.push(x);
+    steps.push(x); mode().step?.(env, x);
 }
 function stepUp(x) {
     const at = steps.indexOf(x);
@@ -438,7 +444,7 @@ function stepUp(x) {
         const on = !isOn(x);
         if (!m.clip.notes) toast("NOT A NOTE TRACK");
         else if (on && first() + x >= m.clip.len && m.clip.exists) toast("CLIP ENDS AT " + m.clip.len);
-        else { link.cmd(T.TRIG, [x, on ? 1 : 0, on ? stepNote() : ui.note, fixed(100)]); guess.set(x, { on, to: now + ECHO }); }
+        else { link.cmd(T.TRIG, [x, on ? 1 : 0, on ? stepNote() : ui.note, mode().velocity?.(env) ?? fixed(100)]); guess.set(x, { on, to: now + ECHO }); }
     }
     steps.splice(at, 1);
     edits.clear();
@@ -628,7 +634,7 @@ function padDown(p, v) {
     if (panel() === S_MIXER && link.up) return mixPad(p);
     if (passPad(p)) return togglePass(p & 7);
     if (slicePads()) return pickSlice(sliceOn(p));
-    v = fixed(v); hit.set(p, v); if (p > 15 && mode().tap) ui.toast = "";   /* the name of the chord as it was */
+    v = mode().velocity?.(env) ?? fixed(v); hit.set(p, v); if (p > 15 && mode().tap) ui.toast = "";   /* the name of the chord as it was */
     if (link.up && mode().tap?.(env, p)) { pads.set(p, []); renote(); return env.show(); }
     const notes = padNotes(p), fills = link.up && mode().fills?.(env, p); if (!notes.length && !fills) return;
     if (link.up && rhythmic() && anyTrigger()) {
@@ -637,7 +643,7 @@ function padDown(p, v) {
     }
     const shared = heldNotes(false, p), wrote = heldNotes(true, p); for (const n of notes) if (shared.has(n)) link.note(false, n, 0);   /* struck again, so that one start always has one end */
     const sent = notes.filter((n) => link.note(true, n, v)); if (sent.length || fills) pads.set(p, sent);
-    if (m.rec && m.playing && !holding() && m.clip.notes) { if (!runs()) { if (!m.arranger.rec) toast("CLIP NOT PLAYING"); } else { for (const n of notes) { if (wrote.has(n)) link.cmd(T.PLAYED, [0, n, 0]); link.cmd(T.PLAYED, [1, n, v]); } taken.add(p); } }
+    if (m.rec && m.playing && !holding() && m.clip.notes) { if (!runs()) { if (!m.arranger.rec) toast("CLIP NOT PLAYING"); } else { for (const n of notes) { if (wrote.has(n)) link.cmd(T.PLAYED, [0, n, 0]); link.cmd(T.PLAYED, [1, n, v, ...mode().extras?.(env) ?? []]); } taken.add(p); } }
     mode().press(env, p, notes, v); if (link.up && rhythmic()) toast("SET STEPS FIRST");   /* until then the pads just play */
 }
 /* on the repeat page of a held step the top pads are the passes of its cycle */
@@ -730,7 +736,7 @@ function sendForce() {
     for (const [p, f] of force) { if (f.v === f.sent || now - f.at < KNOB_EVERY || !pads.has(p) || hand.has(p)) continue; let sent = true; for (const n of pads.get(p)) sent = link.press(n, f.v) && sent; if (sent) f.sent = f.v; f.at = now; }
 }
 function timers() {
-    sendForce(); sendRows(); if (ui.carry && (ui.picker < 0 || ui.carry.sent && now - ui.carry.sent > 1500)) { ui.carry = null; redraw = true; }
+    sendForce(); sendRows(); if (struck && now >= struck.to) endPluck(); mode().tick?.(env); if (moves()) redraw = true; if (ui.carry && (ui.picker < 0 || ui.carry.sent && now - ui.carry.sent > 1500)) { ui.carry = null; redraw = true; }
     for (const [k, e] of edits) { if (!e.sent && now - e.at >= REST) sendEdit(k, e); else if (e.sent && ui.touch !== k && now - e.at > ECHO) { edits.delete(k); redraw = true; } }
     for (const [k, t] of knobs) {
         if (t.dirty && now - t.sentAt >= KNOB_EVERY) sendTurn(k, t);
@@ -764,6 +770,7 @@ function lights() {
             if (has) c = show ? (show[x] ? C.VividYellow : C.LightGrey) : rhythmic() ? C.BrightOrange : planned ? trig : silent(x) ? C.BurntSienna : m.flags[x] & 2 ? C.VividYellow : trig;
             if (steps.includes(x)) c = C.White;
             if (rhythmic() ? x === m.rhythm.head : m.playing && x === m.head) c = C.White;
+            if (!show && !planned) c = mode().stepLight?.(env, x, c, { trig }) ?? c;
         }
         if (audio()) { const f = m.patterns[i]; c = f & 32 ? C.BrightRed : f & 64 ? (now % 400 < 200 ? f & 8 ? C.NeonGreen : C.BrightRed : C.Black) : f & 8 ? (f & 16 && m.playing ? C.NeonGreen : col) : i === m.pattern ? C.LightGrey : C.DarkGrey; }
         if (ui.menu === M_CLIPS && !holding()) c = patternLed(i);
@@ -888,6 +895,11 @@ function drawTools() {
         info: ui.tools ? { stay: m.absolute, free: m.free, motion: !m.values[V.STILL].v, levels: !m.values[V.NO_LEVELS].v } : { on: plan(hits, n, shift, random, STEPS).slice(0, n), spread, lock, depth }, index: ui.tools, count: 3, footer: ui.tools ? [["KNB", "SET"], ["BACK", "CLOSE"]] : [["KNB", "SET"], ["CLK", "WRITE"]] });
 }
 
+/* the line stands on the screen as long as nobody is busy with a knob or its page. It moves: while it plays, and as long as the figure hops */
+const ownPage = () => !!mode().page && m.clip.notes && ui.touch < 0 && now >= ui.pageTo && !(holding() && ui.trigPage) && !sceneEdit() && !learning();
+let lineMoves = 0;
+const moves = () => !!mode().page && now - drawnAt >= 50 && ownPage() && (m.playing && runs() && !m.values[V.STILL].v || ui.line.dice > now || ui.line.writes && (now % 400 < 200) !== (drawnAt % 400 < 200) || lineMoves > 0 && now >= lineMoves);
+
 function draw() {
     clear_screen();
     if (ui.leave >= 0) { header(ctx, "BITLOCK", "", "POWER"); listPage(ctx, { icon: ["stay", "power", "door"][ui.leave], rows: LEAVE.map((name, i) => ({ name, chosen: i === ui.leave })) }); return foot([["CLK", "OK"], ["BACK", "CANCEL"]]); }
@@ -927,6 +939,8 @@ function draw() {
     }
     if (panel() >= 0) return drawPanel();
     if (ui.tools >= 0 && !holding()) return drawTools();
+    if (ownPage()) { const c = mode().page(env); header(ctx, c.tab ?? number(), c.name, c.right); lineMoves = linePage(ctx, c);
+        return foot(btn.has(C.MoveMute) ? [["STEP", "MUTE"], ["TRACK", "MUTE"]] : btn.has(C.MoveDelete) ? holding() ? [["KNB", "REMOVE LOCK"]] : [["STEP", "CLEAR"], ["KNB", "LOCKS"]] : btn.has(C.MoveCopy) ? [["STEP", ui.copied ? "PASTE" : "COPY"]] : c.hints); }
     if (ui.faceTo && mode().picture) { const c = mode().picture(env); header(ctx, holding() ? steps.length > 1 ? steps.length + " STEPS" : "STEP " + (first() + steps[0] + 1) : number(), c.title, c.key); chordPage(ctx, c); return ui.toast ? foot([]) : undefined; }
     const h = holding(), H = m.held.step === steps[0] ? m.held : { count: 0, notes: [] };
     let page, chain, show, short, face = null, viz = null, values = {}, mod = {}, dec = null;

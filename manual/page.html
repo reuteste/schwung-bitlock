@@ -43,7 +43,7 @@ section[id]+section[id]{border-top:1px solid var(--line)}
 figure{margin:0}figcaption,.small{font-size:14px;line-height:1.45;color:var(--soft);margin-top:8px}
 .pads>div{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(3px,.6vw,6px);background:var(--body);border-radius:8px;padding:clamp(7px,1.2vw,14px)}
 .pads.side>div{grid-template-columns:repeat(8,minmax(0,1fr)) clamp(52px,7vw,74px)}
-.pads i{white-space:nowrap;aspect-ratio:1.42;border-radius:3px;display:grid;place-items:center;text-align:center;font:650 13px/1 Archivo,Arial,sans-serif;font-stretch:78%}
+.pads i{white-space:nowrap;aspect-ratio:1.42;border-radius:3px;display:grid;place-items:center;text-align:center;font:650 13px/1 Archivo,Arial,sans-serif;font-stretch:78%}.pads small{font-size:.72em}
 .pads em{font:500 13px/1.1 Archivo,Arial,sans-serif;font-stretch:84%;color:#cfccc4;align-self:center;padding-inline-start:4px}
 table{border-collapse:collapse;width:100%;margin:0 0 24px}
 th,td{text-align:start;vertical-align:top;padding:9px 18px 9px 0;border-bottom:1px solid var(--line)}
@@ -170,7 +170,7 @@ Jog wheel | Hold a **step**, click the **jog wheel** | Goes round: sound, Trig, 
 Jog wheel | Hold a **step**, turn the **jog wheel** | Turns through these pages and all knob pages of the track.
 }}
 <div class="three"><div>{{screen held/trig repeats | Trig page: C2, repeated eight times, only during a fill}}<h3>Trig</h3>
-<dl class="knobs"><dt>VEL</dt><dd>Velocity</dd><dt>LEN</dt><dd>Length, ¼ to 16 steps</dd><dt>PROB</dt><dd>Chance that it plays</dd><dt>COND</dt><dd>Condition, see below</dd><dt>MICRO</dt><dd>Up to half a step early or late</dd><dt>RETRG</dt><dd>Repeats, 2 to 8</dd><dt>CURVE</dt><dd>Above 0 the repeats crowd at the end, below 0 at the start</dd><dt>TRANS</dt><dd>Up to 24 half steps up or down</dd></dl></div>
+<dl class="knobs"><dt>VEL</dt><dd>Velocity</dd><dt>LEN</dt><dd>Length, ¼ to 16 steps</dd><dt>PROB</dt><dd>Chance that it plays</dd><dt>COND</dt><dd>Condition, see below</dd><dt>MICRO</dt><dd>Up to half a step early or late</dd><dt>RETRG</dt><dd>How often the note is struck, 2 to 8 times</dd><dt>CURVE</dt><dd>Above 0 the repeats crowd at the end, below 0 at the start</dd><dt>TRANS</dt><dd>Up to 24 half steps up or down</dd></dl></div>
 <div>{{screen held/repeat passes | Repeat page: a cycle of five passes, the step plays on three of them}}<h3>Repeat</h3>
 <dl class="knobs"><dt>CYCLE</dt><dd>A cycle of 1 to 8 passes of the clip</dd><dt>PASS</dt><dd>On which passes the step plays. The top row of pads switches them on and off.</dd><dt>R.VEL</dt><dd>How loud the repeats end</dd><dt>R.CRV</dt><dd>How the loudness gets there</dd></dl></div>
 <div>{{screen held/expression | Expression page}}<h3>Expression</h3>
@@ -213,6 +213,18 @@ Copy | Build: hold **Copy**, press **SET 1** to **4** | Stores the switches in t
 <div class="two"><div><p>Sixteen places per track for chords of any notes, up to eight in each. The two lower rows play them.</p>
 <ol><li>Press one of the lower pads. An empty one waits for notes.</li><li>Press keys on the small keyboard above. Each key puts its note into this chord, or takes it out. You hear the whole chord.</li><li>**Up** and **Down** move the keyboard to other octaves. The chords stay as they are.</li></ol>
 <p>If you change a chord while you hold a step, the chord on its pad changes too. Other steps that have it stay as they were.</p></div><div class="stackd">{{pads own | Seven chords are stored. Orange keys are in the chord on pad 1.}}{{screen own key | A minor add 9 on pad 1 with the names of its notes}}</div></div>
+<h3 id="mono">Mono</h3>
+<div class="two"><div><p>For basslines and leads: one note on each step, with accents, ties, short notes and rolls. The two lower rows play the notes. The upper pads change the step you touched last, or all steps you hold.</p>
+<ul><li>**ACCENT** plays the step at full velocity, all others are softer. **SHORT** makes it a quarter of a step long. **ROLL** goes round two, three, four hits and back to one.</li><li>**TIE** joins the step to the note before it. On an empty step the note before sounds on.</li><li>**−12 −1 +1 +12** move the note by an octave or a half step. With `PADS` on `IN KEY`, −1 and +1 go to the next note of the scale.</li><li>**TURN** moves the whole line one step on, with all locks. **DICE** throws new notes from the key and keeps the rhythm.</li></ul>
+<p>A little figure plays the line on the screen: it hops from note to note, walks along ties and jumps higher onto accents.</p></div><div class="stackd">{{pads mono | Third row: ACCENT, TIE, SHORT, ROLL, a step back and on. Top row: −12, −1, +1, +12, TURN, DICE.}}{{screen mono/line | Sixteen steps. High blocks are accents, small ones are short, joined ones are tied.}}</div></div>
+<div class="two"><div>{{do
+Record | Stopped: press **Record**, then play **pads** | Each pad fills one step and goes on to the next. **TIE** holds the last note for one more step, **▶** leaves a step as it is. Play a pad while you hold the one before, and the two are tied. **Record** again ends it.
+Pads | Hold **ACCENT**, **TIE**, **SHORT** or **ROLL** and play a pad | The new note gets it at once.
+Record | While it plays and records, hold **ACCENT**, **TIE**, **SHORT** or **ROLL** | Every note that passes gets it.
+Pads | Hold a **step**, play a **pad** | The step gets this note. Its locks and all else stay.
+Shift | **Shift** + **TURN**, **Shift** + **DICE** | Turns the line back, or brings back the notes before the last throw.
+}}</div><div class="stackd">{{screen mono/write | Writing: a pad was just played, the dotted line shows the next step.}}</div></div>
+<p>**To hear a glide on ties**, the instrument must play only one voice, with some glide, and must not start again on tied notes. In Polymer that is `Retrigger` in the inspector: set it to `Never`. Bitwig has no tie of its own: Bitlock lets a tied note reach a little into the next one. Two tied notes of the same pitch become one long note, and the locks of the second one are lost. No tie goes over the end of the loop.</p>
 <h3 id="trigger">Trigger</h3>
 <p>Here the steps are a rhythm that is in no clip. The pads you hold play their notes in this rhythm. With no pad held, nothing plays.</p>
 <ol><li>Tap **steps** to set the rhythm. They are orange.</li><li>Hold one or more **pads**. While Bitwig stands still, the rhythm starts with your first pad. While it plays, the rhythm runs along with it.</li><li>Press **Record** while Bitwig plays, to write what you hear into the clip.</li></ol>

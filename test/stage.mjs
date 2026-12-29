@@ -57,6 +57,14 @@ export async function stage() {
     };
     return s;
 }
+/* what Bitwig says of the steps in the mode MONO. "60" a note, then a accent, s short, + several, r3 three hits; "^60" tied, "-60" held, "." empty */
+export function steps(text) {
+    const f = [], n = [], h = []; for (let t of text.split(" ").filter(Boolean)) {
+        if (t === ".") { f.push(0); n.push(0); h.push(0); continue; } if (t[0] === "-") { f.push(16); n.push(+t.slice(1)); h.push(0); continue; }
+        const g = /^(\^?)(\d+)(a?)(s?)(\+?)(?:r(\d))?$/.exec(t); f.push(1 | (g[1] ? 16 : 0) | (g[3] ? 8 : 0) | (g[4] ? 32 : 0) | (g[5] ? 64 : 0)); n.push(+g[2]); h.push(+(g[6] ?? 1));
+    }
+    while (f.length < 16) { f.push(0); n.push(0); h.push(0); } return [...f, ...n, ...h];
+}
 export const hash = (px) => createHash("sha1").update(px).digest("base64url").slice(0, 10);
 /* a sheet of screens as a PNG */
 export function sheet(file, shots, cols = 4, Z = 3) {

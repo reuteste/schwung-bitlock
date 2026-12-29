@@ -42,7 +42,7 @@ Bitlock turns [Ableton Move](https://www.ableton.com/move/) into a step sequence
 <td valign="top"><img src="manual/images/slices.png" width="100%" alt="Slice page: each step plays its own slice of the sample"><br><b>Slices</b><br>Every step plays its own slice of a sliced Sampler. Pick them on the pads.</td>
 </tr>
 <tr>
-<td valign="top"><img src="manual/images/chord.png" width="100%" alt="An A minor ninth chord on a small keyboard"><br><b>Pads for notes, drums and chords</b><br>One-pad chords in key, a chord builder, 16 chords of your own per track, and a mode that plays held pads in a rhythm.</td>
+<td valign="top"><img src="manual/images/chord.png" width="100%" alt="An A minor ninth chord on a small keyboard"><br><b>Pads for notes, drums and chords</b><br>One-pad chords in key, a chord builder, 16 chords of your own per track, basslines with accents and ties, and a mode that plays held pads in a rhythm.</td>
 <td valign="top"><img src="manual/images/arp.png" width="100%" alt="Arpeggiator going up through two octaves"><br><b>Arpeggiator and latch</b><br>17 patterns, separate for each track. Bitwig can record the result as notes.</td>
 </tr>
 <tr>
