@@ -516,7 +516,7 @@ Bitwig does all the work, Move only says what is wanted and draws. What was meas
 - What other modes have written (chords) stays whole under the switches; only a note pad makes it one note.
 - Tried in Bitwig 6.2 Beta 3 with the Move half running on the Mac, beside the installed Bitlock: writing step by step, all switches, equal neighbours, 16 fast turns, dice and back, live recording, painting with a held
   pad. After each gesture the line on Move was compared with what a second extension read in Bitwig. The MIDI that came out had the ties, the accents and the right number of hits.
-  Not tried: on a real Move, so lights, feel and how smoothly the figure moves.
+  Then 0.16.0 was installed on the real Move and tried there by hand: it works well.
 
 ### Shapes as locks (built 2026-12-28, tried on the Move with Bitwig 6.2 Beta 3)
 
