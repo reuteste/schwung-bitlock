@@ -1,6 +1,6 @@
 #!/bin/bash
 # Compiles movy-host and its root helper from the schwung-movy checkout beside this one, unchanged, into move/standalone/build/.
-# Bitlock has no dsp.so, so the host runs without a sound engine. Run schwung-movy's own scripts/build-host.sh once before:
+# Then compiles Bitlock's own small sound engine, dsp.so (build-sound.sh). Run schwung-movy's own scripts/build-host.sh once before:
 # it unpacks the pinned Schwung sources and QuickJS that are used here.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; MOVY="$(cd "$HERE/../../../schwung-movy" && pwd)"; OUT="$HERE/build"
@@ -20,3 +20,4 @@ for b in movy-host movy-heal; do
     case "$v" in GLIBC_2.3[6-9]*|GLIBC_2.[4-9]*) echo "$b needs $v, the Move has 2.35"; exit 1 ;; esac
 done
 echo "built $OUT/movy-host from movy $SHA"
+"$HERE/build-sound.sh"

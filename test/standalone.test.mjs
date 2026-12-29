@@ -1,8 +1,8 @@
-// Without Move's own software: Back stays, leaving is asked, and every start script ends in something that runs.
+// Bitlock runs instead of Move's own software: Back stays, leaving is asked, and every start script ends in something that runs.
 import assert from "node:assert"; import { execFileSync } from "node:child_process"; import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path"; import { fileURLToPath } from "node:url";
 import { boot, unpack } from "./device.mjs"; import { T, VERSION } from "../move/link.mjs";
 const ok = (n, f) => { f(); console.log("ok  " + n); }, BACK = 51, SHIFT = 49, JOG = 14, CLICK = 3, calls = [];
-Object.assign(globalThis, { movy_host: {}, host_suspend_overtake: () => calls.push("suspend"), host_exit_module: () => calls.push("exit"), host_power_off: () => calls.push("off") });
+Object.assign(globalThis, { host_suspend_overtake: () => calls.push("suspend"), host_exit_module: () => calls.push("exit"), host_power_off: () => calls.push("off") });
 let sent = []; const dev = await boot((p) => { sent.push(unpack(p)); return true; });
 const tick = () => { for (let i = 0; i < 40; i++) dev.tick(); }, press = (c) => dev.in(0xb0, c, 127), rel = (c) => dev.in(0xb0, c, 0), tap = (c) => { press(c); rel(c); }, jog = (n) => dev.in(0xb0, JOG, n > 0 ? 1 : 127);
 const took = () => calls.splice(0), ask = () => { press(SHIFT); tap(BACK); rel(SHIFT); };
@@ -16,7 +16,6 @@ for (const when of ["not connected", "connected"]) {
     ok(when + ": Back closes the question", () => { ask(); jog(1); tap(BACK); tap(CLICK); assert.deepEqual(took(), []); tap(BACK); });
 }
 ok("nothing plays while it asks", () => { globalThis.onPowerButton(); sent = []; dev.in(0x90, 70, 99); dev.in(0x90, 16, 127); assert(!sent.some((x) => x[0] === 0x90)); tap(BACK); dev.in(0x90, 70, 99); dev.in(0x80, 70, 0); assert(sent.some((x) => x[0] === 0x90)); });
-ok("says nothing to a screen reader: movy-host has no speech", () => assert.deepEqual(dev.said, []));
 
 const dir = mkdtempSync(join(tmpdir(), "bitlock-sa-")), mod = join(dir, "mod"), S = join(dir, "schwung"), out = join(dir, "out"), src = fileURLToPath(new URL("../move/standalone/", import.meta.url));
 mkdirSync(mod); mkdirSync(S); const script = (p, t) => { writeFileSync(p, `#!/bin/sh\n${t}\n`); chmodSync(p, 0o755); };

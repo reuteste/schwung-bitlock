@@ -79,7 +79,7 @@ footer{padding-block:26px 40px;font-size:14px;color:var(--soft);border-top:1px s
 {{panel lock | Ableton Move with Bitlock: step 7 is held and knob 1 is turned, the screen shows the filter as this step plays it}}
 <ul class="key"><li><b class="n">1</b> Hold a step</li><li><b class="n">2</b> Turn a knob. The step now has its own value, a lock.</li><li>Version {{version}}, for Bitwig Studio 6.2</li></ul>
 </div></header>
-<nav aria-label="Chapters"><div class="in"><a href="#install">Install</a><a href="#start">Quick start</a><a href="#steps">Steps</a><a href="#locks">Locks</a><a href="#trig">Step settings</a><a href="#pads">Pads</a><a href="#patterns">Tracks, clips</a><a href="#devices">Devices</a><a href="#slices">Slices</a><a href="#recording">Recording</a><a href="#variation">Variation</a><a href="#mixer">Mixer</a><a href="#controls">All controls</a><a href="#speech">Screen reader</a><a href="#messages">Messages</a><a href="#limits">Limits</a></div></nav>
+<nav aria-label="Chapters"><div class="in"><a href="#install">Install</a><a href="#start">Quick start</a><a href="#steps">Steps</a><a href="#locks">Locks</a><a href="#trig">Step settings</a><a href="#pads">Pads</a><a href="#patterns">Tracks, clips</a><a href="#devices">Devices</a><a href="#slices">Slices</a><a href="#recording">Recording</a><a href="#variation">Variation</a><a href="#mixer">Mixer</a><a href="#controls">All controls</a><a href="#messages">Messages</a><a href="#limits">Limits</a></div></nav>
 <main>
 
 <section id="install"><div class="in"><h2>Install</h2>
@@ -89,20 +89,19 @@ footer{padding-block:26px 40px;font-size:14px;color:var(--soft);border-top:1px s
 <h3>In Bitwig</h3>
 <ol><li>Put `Bitlock.bwextension` into the folder Documents, Bitwig Studio, Extensions.</li><li>Connect Move. Bitwig switches the controller on when it finds Move. If it does not, open Settings, Controllers, Add Controller, choose Ableton, Move Bitlock, and set both ports to `Ableton Move Standalone Port`.</li><li>If the list has another controller for Ableton Move, switch it off. Only one of them can use the connection.</li></ol>
 <h3>On Move</h3>
-<ol><li>On the computer, open <a href="http://move.local:7700">move.local:7700</a>. This is Schwung Manager. Sign in with the code that Move shows.</li><li>Open Modules, Install Custom Module, From Tarball. Choose one of the two files below and click Install from File. You can install both.</li><li>Restart Move.</li></ol>
+<ol><li>On the computer, open <a href="http://move.local:7700">move.local:7700</a>. This is Schwung Manager. Sign in with the code that Move shows.</li><li>Open Modules, Install Custom Module, From Tarball. Choose `bitlock-standalone-module.tar.gz` and click Install from File.</li><li>Restart Move.</li></ol>
 </div><div class="stackd">{{screen connect/waiting | Bitlock waits for Bitwig on the USB-C cable}}<p class="small">Bitlock is open on Move, and Bitwig is not there yet.</p></div></div>
-<table class="stack"><thead><tr><th></th><th>Bitlock</th><th>Bitlock Standalone</th></tr></thead><tbody>
-<tr><td>File</td><td>bitlock-module.tar.gz</td><td>bitlock-standalone-module.tar.gz</td></tr>
-<tr><td>Move's own software</td><td>Keeps running behind it</td><td>Closes while Bitlock runs, so Move itself makes no sound</td></tr>
-<tr><td>Starts with Move</td><td>No</td><td>Yes, if you choose it</td></tr>
-</tbody></table>
+<p>On Move it is called Bitlock Standalone, as it runs instead of Move's own software. That closes while Bitlock is open, and comes back when you leave.</p>
+<h3 id="usbsound">Hear Bitwig on Move</h3>
+<p>Move can be Bitwig's sound output. In Bitwig's audio settings choose `Ableton Move Audio` as the output, at 44,100 Hz. Bitlock then plays it on Move's speaker and headphones.</p>
+<p>Press **Shift** + **step 5** and turn knob 5, `SOUND`, to make it louder or quieter. All the way down is `OFF`. Bitlock remembers it. Until you turn it the first time, it is as loud as Move was last set in its own software. The volume of the Mac has no effect on it.</p>
 <h3>Open and leave</h3>
 {{do
-Shift | Hold **Shift**, touch the **volume knob**, click the **jog wheel** | Opens Schwung's Tools menu. Choose Bitlock or Bitlock Standalone. The same combination closes Bitlock at any time, also when nothing else works.
-Back | **Back** | Closes what is open: a list, a page, the menu. With nothing open, Bitlock goes to the background and Move's own software comes to the front. Bitlock Standalone stays.
-Shift | **Shift** + **Back** | Ends Bitlock. Bitlock Standalone asks first: stay, power off, or leave to Schwung. Its power button asks the same.
+Shift | Hold **Shift**, touch the **volume knob**, click the **jog wheel** | Opens Schwung's Tools menu. Choose Bitlock Standalone. The same combination closes Bitlock at any time, also when nothing else works.
+Back | **Back** | Closes what is open: a list, a page, the menu. It never leaves Bitlock.
+Shift | **Shift** + **Back** | Leaves Bitlock. It asks first: stay, power off, or leave to Schwung, which brings back Move's own software. The power button asks the same.
 }}
-<p>To start Bitlock Standalone with Move, press **Back** while Move shows `Loading` at power-on, and pick Bitlock. Your choice stays until you make another one there.</p>
+<p>To start Bitlock with Move, press **Back** while Move shows `Loading` at power-on, and pick Bitlock. Your choice stays until you make another one there.</p>
 </div></section>
 
 <section id="start"><div class="in"><h2>Quick start</h2>
@@ -419,7 +418,7 @@ Pads | In the mixer, press a **pad** | One column per track. Rows from the top: 
 Volume knob | On the crossfader's page, turn the **volume knob** | Fades from A to B, with **Shift** in fine steps.
 Pads | On the crossfader's page, press a **pad** | Puts the track on side A (blue), on both (white) or on side B (orange): second, third and fourth row. The knobs do the same.
 Knobs | On the stems' page, turn a **knob** | Volume of a stem. The second row of pads mutes it, the third is solo.
-Shift | **Shift** + **step 5** | Tempo, metronome and its volume. Knob 4, `LAUNCH`, sets what all clips on `AUTO` wait for when they start.
+Shift | **Shift** + **step 5** | Tempo, metronome and its volume. Knob 4, `LAUNCH`, sets what all clips on `AUTO` wait for when they start. Knob 5, `SOUND`, is how loud Move plays <a href="#usbsound">the computer</a>.
 Jog wheel | On the tempo page, click the **jog wheel** in time | Tap tempo. **Back** closes the page.
 Shift | **Shift** + **step 6** | Metronome on or off at once.
 Shift | **Shift** + **step 7** | Swing. Knob 1 is for this clip. Amount, rate and accent are for the whole project.
@@ -436,26 +435,10 @@ Shift | **Shift** + **step 7** | Swing. Knob 1 is for this clip. Amount, rate an
 <div class="cols" id="list">{{controls}}</div>
 </div></section>
 
-<section id="speech"><div class="in"><h2>Screen reader</h2>
-<p>Schwung can read its screens aloud, and Bitlock takes part in it. Switch it on in Schwung, under Global Settings, Screen Reader. While Bitlock is closed, pressing **Shift** + **Menu** twice quickly does the same. Bitlock Standalone runs without Schwung and does not speak.</p>
-<p>Bitlock speaks when something changes and has come to rest. The next thing you do cuts it short, so you never have to wait for the end.</p>
-<table class="stack"><thead><tr><th>You do</th><th>Bitlock says</th></tr></thead><tbody>
-<tr><td>Choose a track, turn the **jog wheel**</td><td>The track, the device and the page, then the names of its knobs from 1 to 8. &ldquo;Filter, page 4 of 9. Cutoff, Resonance&rdquo;</td></tr>
-<tr><td>Touch a knob</td><td>Its name and value, and the steps that lock it. &ldquo;Cutoff: 1.20 kHz. locked on steps 3, 5 to 7&rdquo;</td></tr>
-<tr><td>Turn a knob</td><td>The new value, once you stop turning</td></tr>
-<tr><td>Hold a step</td><td>Its number, its notes, and the knobs locked on it. &ldquo;Step 5. C 2. locked: Drive&rdquo;</td></tr>
-<tr><td>Tap a step</td><td>&ldquo;Step 5 on&rdquo; or &ldquo;Step 5 off&rdquo;</td></tr>
-<tr><td>**Left**, **Right**</td><td>Which steps you see now. &ldquo;Steps 17 to 32&rdquo;</td></tr>
-<tr><td>Open a list or a page</td><td>What it is, the chosen line and its place. &ldquo;Tracks. Bass, 4 of 12. chosen&rdquo;. When you close it, where you are again.</td></tr>
-<tr><td>Play a pad</td><td>The note or the chord, but only while Bitwig stands still. It does not talk into the music.</td></tr>
-</tbody></table>
-<p>All messages at the bottom of the screen are read too. What only the lights show is not: which steps have notes, what plays now, and the colours of the pads.</p>
-</div></section>
-
 <section id="messages"><div class="in"><h2>Messages</h2>
 <table class="stack"><thead><tr><th>Move says</th><th>What to do</th></tr></thead><tbody>
 <tr><td>`WAITING FOR BITWIG`</td><td>Check the cable, and that the controller Bitlock is on in Bitwig's settings. Switch off any other controller for Ableton Move.</td></tr>
-<tr><td>`BOTH NEED THE SAME BITLOCK VERSION`</td><td>Install both halves from the same release. Then restart Move, as a Bitlock in the background keeps its old version.</td></tr>
+<tr><td>`BOTH NEED THE SAME BITLOCK VERSION`</td><td>Install both halves from the same release. Then restart Move.</td></tr>
 <tr><td>`NOT A NOTE TRACK`</td><td>This needs a track with notes. On an audio track the steps are its <a href="#loops">loops</a>.</td></tr>
 <tr><td>`CLIP ENDS AT 16`</td><td>The step is behind the end of the clip. Hold **Loop** and tap the step to make the clip longer.</td></tr>
 <tr><td>`CLIP NOT PLAYING`</td><td>You are recording, but this track's clip does not run. Press **Menu** and start it.</td></tr>
@@ -482,7 +465,7 @@ Shift | **Shift** + **step 7** | Swing. Knob 1 is for this clip. Amount, rate an
 <tr><td>`SET CYCLE FIRST`</td><td>`PASS` needs a cycle of at least two passes. Turn knob 1.</td></tr>
 </tbody></table>
 <h3>If something is wrong</h3>
-<dl class="knobs" style="grid-template-columns:minmax(0,1fr);gap:2px"><dt>The pads light up, but there is no sound</dt><dd style="margin-bottom:14px">Notes go to the selected track in Bitwig. Check that it has an instrument, that it is not muted, and that it is armed. The lowest row in the mixer arms a track.</dd><dt>Move does not react</dt><dd style="margin-bottom:14px">Hold **Shift**, touch the **volume knob** and click the **jog wheel**. Then open Bitlock again.</dd><dt>A track has the wrong pad mode or chords</dt><dd style="margin-bottom:14px">The project may come from Bitlock 0.11 or older, which kept them by the track's place, so two tracks could share them. Set them once more. From then on they stay with the track, also when you move it.</dd></dl>
+<dl class="knobs" style="grid-template-columns:minmax(0,1fr);gap:2px"><dt>The pads light up, but there is no sound</dt><dd style="margin-bottom:14px">Notes go to the selected track in Bitwig. Check that it has an instrument, that it is not muted, and that it is armed. The lowest row in the mixer arms a track. If Bitwig plays but Move is silent, see <a href="#usbsound">Hear Bitwig on Move</a>.</dd><dt>Move does not react</dt><dd style="margin-bottom:14px">Hold **Shift**, touch the **volume knob** and click the **jog wheel**. Then open Bitlock again.</dd><dt>A track has the wrong pad mode or chords</dt><dd style="margin-bottom:14px">The project may come from Bitlock 0.11 or older, which kept them by the track's place, so two tracks could share them. Set them once more. From then on they stay with the track, also when you move it.</dd></dl>
 </div></section>
 
 <section id="limits"><div class="in"><h2>Limits</h2>

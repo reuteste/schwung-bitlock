@@ -2,7 +2,7 @@
 
 The working diary: decisions, measurements and what was tried where, in the order it happened. Start with [README.md](README.md).
 
-Status 2026-12-29: version 0.13.0, with everything below and standalone, works on a real Move with Bitwig 6.2 Beta 3, in both variants. 0.12.0 was the first public release, 0.13.0 adds the screen reader. `tools/pack.sh` packs a release into `dist/`. Next: feedback from real use.
+Status 2026-12-29: version 0.14.0. Only the standalone variant is left, see "One variant". 0.12.0 was the first public release, 0.13.0 had a screen reader and both variants, and worked on a real Move with Bitwig 6.2 Beta 3. The sound of 0.14.0 was measured there, its knob is only tested on the Mac. `tools/pack.sh` packs a release into `dist/`. Next: feedback from real use.
 
 ## Idea
 
@@ -69,7 +69,7 @@ option that rewrites the locks when the base knob is released.
 - **Speed limits**, measured in Schwung's `docs/SYSEX.md`: messages to Move must be paced.
   158-byte messages at about 11.7 kB/s arrived intact; an unpaced burst was cut at 381 bytes.
   So: messages up to 158 bytes, diffs only, visible page first, resync after a lost message.
-- **Module type:** overtake. Schwung keeps running and Shift + Volume touch + Jog click always
+- **Module type:** overtake until 0.13.0, now a standalone tool (see "One variant"). Schwung keeps running and Shift + Volume touch + Jog click always
   exits. No DSP and no audio code are needed.
 - **Knob pages:** reuse Schwung's `param_pages` with its Movy layout. It already takes a
   per-knob `{ value, locked }`, meant for sequencers showing locks.
@@ -261,9 +261,9 @@ Limits:
 
 ## Standalone (built 2026-12-28, version 0.6.0)
 
-Bitlock runs without Move's own software and starts when the Move powers on. Same `main.mjs`; `alone()` tells the two apart.
+Bitlock runs without Move's own software and starts when the Move powers on. Until 0.13.0 the same `main.mjs` also ran inside Schwung, and `alone()` told the two apart.
 
-- **Host:** `movy-host` from the schwung-movy checkout, unchanged and without a sound engine. Build once with
+- **Host:** `movy-host` from the schwung-movy checkout, unchanged. Build once with
   `move/standalone/build-host.sh`, then `node move/build.mjs` writes `move/dist/bitlock-standalone/`, installed in
   `/data/UserData/schwung/modules/tools/bitlock-standalone/`. The shared Schwung code is inside `ui.js`.
 - **USB-C:** the MIDI ports belong to the Move's hardware chip, not to Move's software, so the link to Bitwig keeps working.
@@ -271,9 +271,8 @@ Bitlock runs without Move's own software and starts when the Move powers on. Sam
   (it was `movy` before). Back during "Loading ..." at power-on opens the choice, and what is chosen there becomes the default.
 - **Back** closes lists and never leaves. **Shift + Back or the power button** asks: stay, power off, leave to Schwung.
   Shift + volume touch + jog click is movy-host's own way out.
-- **No sound from the Move itself**: there is no engine, all sound is Bitwig's.
-- The version that opens over Move's software (`overtake/bitlock`) stays; there Back still goes to the background.
-- Logs: `/data/UserData/schwung/bitlock-host.log`. "NO pinned schwung js" and "dsp.so failed" in it are expected.
+- **No sound from the Move itself**: all sound is Bitwig's. Since 0.14.0 Move can play it, see "Computer sound".
+- Logs: `/data/UserData/schwung/bitlock-host.log`. "NO pinned schwung js" in it is expected.
 
 Checked on the real Move: opened as a tool, two restarts (running 12 s after power-on, linked to Bitwig), Back, the question,
 leaving to Schwung after a power-on. Not checked: the real power button, Power off, and leaving to Schwung when opened
@@ -676,7 +675,14 @@ Nothing is written while turning, because every lock is an undo step of its own 
 - The variant over Move's own software said `BOTH NEED THE SAME BITLOCK VERSION` after the update: Schwung's background program had kept 0.11.0, and `/etc/init.d/move stop` and `start` do not end it. `restart-move.sh` or switching Move off and on does.
 - To try by hand: the lights of the four clip rows, the list with many tracks, Mute + click.
 
-## Screen reader (built 2026-12-29, listened to on a real Move, version 0.13.0)
+## One variant (2026-12-29, version 0.14.0)
+
+The variant inside Schwung (`overtake/bitlock`, Move's own software behind it) is removed: one version to install, explain and test. What went with it: `alone()`, Back into the background, `onResume`, Schwung's switch for Move's own volume, and the screen reader, which only worked there. All of it is in tag `v0.13.0`.
+
+- The id stays `bitlock-standalone`, so installed copies and the choice at power-on keep working.
+- **Speech could come back:** Schwung documents how a standalone tool speaks (`docs/MODULES.md`, "Shared memory a standalone tool may rely on"): create `/dev/shm/schwung-tts`, start Schwung's `schwung-tts` as a child, and mix its sound, which `dsp.so` could do. Melodee is a working example. `move/speech.mjs` and `told()` of `v0.13.0` have the words.
+
+## Screen reader (version 0.13.0 only, listened to on a real Move 2026-12-29, removed in 0.14.0)
 
 Schwung asks new modules to speak through `shared/screen_reader.mjs`. Nothing else was changed: drawing, lights and messages to Bitwig are the same.
 
@@ -689,6 +695,16 @@ Schwung asks new modules to speak through `shared/screen_reader.mjs`. Nothing el
 - **Standalone is silent.** `host_send_screenreader` does nothing in movy-host, so nothing is worked out there either.
 - **Cost:** 1 to 2 % more time per frame (interpreter without compiling, on the Mac).
 - **Tests:** `test/speech.test.mjs`. The simulated Move has the screen reader on in all tests, so the saved screens prove that it draws nothing.
+
+## Computer sound (built and measured on a real Move 2026-12-29, version 0.14.0)
+
+- **Why it was silent:** sound sent to `Ableton Move Audio` reaches Move's software as its input, and only Move's own software passed it on. movy-host without an engine writes silence and never reads the input.
+- **Now:** `move/usbsound.mjs` sends the chip `37 12 01` (input from USB-C, see Schwung's `docs/SPI_PROTOCOL.md`), and half a second later switches on `dsp.so` (`move/standalone/usb-sound.c`), which movy-host loads by itself. movy-host is unchanged. Leaving sends `37 12 00`; Move's own software sets the chip anew at its start anyway.
+- **Order matters:** without the message the input is the microphone, and playing that on the speaker would howl. So `dsp.so` starts silent, and stays so if the message did not go out.
+- **Loudness:** knob 5, SOUND, on the tempo page, 0 to -59 dB and off (the volume knob is taken by the sound scenes). Kept in `/data/UserData/schwung/bitlock-sound.json`, a second after the last turn. Before the first turn: `globalVolume` from Move's `Settings.json`, at least -40 dB, -20 dB if there is none.
+- **Measured:** a tone of -40 and -20 dBFS from the Mac arrives as 328 and 3277 of 32768, exactly. Nothing sent is exactly 0, so it is not the microphone. The Mac's volume control for Move stood at -24 dB and changed nothing. 31 us per block of 2902, no late block.
+- **Not checked:** the automatic switch-on after a start (the test version was switched on by hand), and the knob on a real Move.
+- **Not touched:** what the computer records from Move (`37 14`, the microphone unless Move's own software says otherwise).
 
 ## M0 results (Bitwig 6.2 Beta 3, 2026-12-27)
 

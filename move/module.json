@@ -1,9 +1,10 @@
 {
-    "id": "bitlock",
-    "name": "Bitlock",
-    "version": "0.13.0",
+    "id": "bitlock-standalone",
+    "name": "Bitlock Standalone",
+    "version": "0.14.0",
     "author": "Bitlock",
-    "description": "Elektron-style step sequencer for Bitwig Studio over USB-C. Needs the Bitlock extension in Bitwig.",
-    "component_type": "overtake",
-    "capabilities": { "midi_out": true, "suspend_keeps_js": true, "suspend_self_managed": true }
+    "description": "Elektron-style step sequencer for Bitwig Studio over USB-C. Runs instead of Move's own software. Needs the Bitlock extension in Bitwig.",
+    "component_type": "tool",
+    "standalone": true,
+    "boot_target": { "id": "bitlock", "name": "Bitlock", "exec": "boot-entry.sh" }
 }

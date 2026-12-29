@@ -11,7 +11,7 @@ import { scaleOf } from "./modes/melodic.mjs";
 import { header, touchHeader, picturePage, emptyPage, chainPage } from "./look.mjs"; import { iconOf, fullName } from "./icons.mjs"; import { OWN, trackFace } from "./faces/own.mjs";
 import { mixerPage, crossPage, typePage, levelBars, tunerPage, clipsPage, tracksPage, lengthPage, countPage, chordPage, listPage, filterLine, filterPage, connectPage, fadeHeader } from "./screens.mjs";
 import { shortName, shortNames, shortOption, startOf } from "./names.mjs";
-import { Voice, sayOf, nameOf, noteOf, chordOf, settingOf, runsOf } from "./speech.mjs";
+import { UsbSound, OFF } from "./usbsound.mjs";
 import { faceFor, smallFor } from "./faces/index.mjs"; import { slicePicture } from "./faces/slices.mjs"; import { SLICE, COUNT, LEAST, sliceAt, valueOf, lockTo, countOf } from "./slices.mjs"; import { SHAPES, height, away } from "./shapes.mjs";
 
 const PAD0 = 68, PADS = 32, STEP0 = 16, LEDS_PER_TICK = 12;
@@ -72,13 +72,15 @@ const LOOPS = [0, 1, 2, 4, 8, 16], THEN = ["PLAY", "REC NEXT", "STOP", "LAST CLI
 const bars = (id, label, name, list, none) => ({ ...pickOne(id, label, name, list.map((n) => n ? n + (n > 1 ? " BARS" : " BAR") : none)), below: (v) => list[v] ? list[v] + " BAR" : none.split(" ").pop() });
 /* a place or length in the clip: whole beats, with Shift single steps */
 const inClip = (id, label, name, min, fmt, below) => ({ id, label, name, min, max: LONG - 1 + min, q: 1, snap: true, fmt, below });
+/* knob 5 of the tempo page: how loud Move plays the computer, see usbsound.mjs */
+const LOUD = { local: 11, id: -1, label: "SOUND", name: "Computer Sound", min: OFF, max: 0, q: 1, fmt: (v) => v <= OFF ? "OFF" : v + " dB", below: (v) => v <= OFF ? "OFF" : "" + v };
 const PANELS = {
     1: ["CLIP", [inClip(V.CLIP_START, "START", "Loop Start", 0, (v) => placeOf(v)), inClip(V.CLIP_LENGTH, "LEN", "Loop Length", 1, (v) => inBars(v), (v) => inBars(v).replace(/ STEPS$|S$/, "")), inClip(V.CLIP_PLAY, "PLAY", "Play Start", 0, (v) => placeOf(v)), pickOne(V.CLIP_LOOP, "LOOP", "Loop", ONOFF),
         { local: 10, id: -1, label: "PITCH", name: "Transpose The Clip", min: -48, max: 48, q: 1, fmt: signed, turn: transposeBy }, pickOne(V.CLIP_GRID, "STEP", "Step Length", STEP_LENGTHS)]],
     2: ["RECORDING", [{ ...pickOne(V.FREE, "QUANT", "Record Quantize", ["1/16", "OFF"]), flip: true }, pickOne(V.REPLACE, "OLD", "Old Notes", ["KEEP", "ERASE"]), pickOne(V.TAKES, "TAKES", "New Take", ONOFF)]],
     3: ["SHAPE", [{ local: 2, ...pickOne(-1, "SHAPE", "Shape", SHAPES), telling: true }, { local: 3, id: -1, label: "LEN", name: "Length In Steps", min: 1, max: STEPS, q: 1, fmt: (v) => v < 2 ? "CLIP" : "" + v }, { local: 4, id: -1, label: "SHIFT", name: "Shift", min: 0, max: STEPS - 1, q: 1, fmt: (v) => "" + v }, { local: 5, id: -1, label: "CURVE", name: "Curve", min: -100, max: 100, q: 1, fmt: signed },
         { local: 6, ...pickOne(-1, "OLD", "Locks Already There", ["KEEP", "REPLACE"]) }, { local: 7, id: -1, label: "KNOB", name: "Knob", min: 1, get max() { return m.params.reduce((a, p, k) => canAim(p, k) ? k + 1 : a, 1); }, q: 1, telling: true, fmt: () => aim() < 0 ? "NONE" : shortName(m.params[aim()].name) }, { local: 8, id: -1, label: "DEPTH", name: "Depth", min: -100, max: 100, q: 1, fmt: (v) => signed(v) + "%" }, { local: 9, ...pickOne(-1, "SIDES", "Sides Of The Knob", ["BOTH", "ONE"]) }]],
-    4: ["TEMPO", [{ id: V.TEMPO, label: "BPM", name: "Tempo", min: 200, max: 6660, q: 1, step: 2, fmt: (v) => (v / 10).toFixed(1) }, pickOne(V.CLICK, "CLICK", "Metronome", ONOFF), { ...part(V.CLICK_VOLUME, "VOL", "Metronome Volume"), below: () => m.values[V.CLICK_VOLUME].text.replace(/ dB$/, "") }, pickOne(V.LAUNCH_ALL, "LAUNCH", "Launch Quantize", STARTS)]],
+    4: ["TEMPO", [{ id: V.TEMPO, label: "BPM", name: "Tempo", min: 200, max: 6660, q: 1, step: 2, fmt: (v) => (v / 10).toFixed(1) }, pickOne(V.CLICK, "CLICK", "Metronome", ONOFF), { ...part(V.CLICK_VOLUME, "VOL", "Metronome Volume"), below: () => m.values[V.CLICK_VOLUME].text.replace(/ dB$/, "") }, pickOne(V.LAUNCH_ALL, "LAUNCH", "Launch Quantize", STARTS), LOUD]],
     6: ["SWING", [pickOne(V.SWING, "SWING", "Swing This Clip", ONOFF), part(V.SWING_AMOUNT, "AMT", "Swing Amount"), part(V.SWING_RATE, "RATE", "Swing Rate"), part(V.ACCENT, "ACC", "Accent Amount"), part(V.ACCENT_RATE, "A.RATE", "Accent Rate")]],
     7: ["PAD MODE", [pickOne(V.MODE, "MODE", "Mode", MODES.map((x) => x.name))]],
     8: ["KEY AND SCALE", [pickOne(V.ROOT, "KEY", "Key", NN), { id: V.SCALE, label: "SCALE", name: "Scale", min: 0, get max() { return Math.max(1, m.values[V.SCALE_COUNT].v - 1); }, q: 1, text: true }, pickOne(V.IN_KEY, "PADS", "Pads", ["ALL", "IN KEY"])]],
@@ -110,9 +112,8 @@ const FILTERS = ["CATEGORY", "CREATOR", "TAG", "LOCATION", "DEVICE", "FILE TYPE"
 const SIDES = 8, STEMS = 9;
 /* the keyboard on the pads, from the top left; numbers are on the steps */
 const KEYS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", " ", "-", ".", "&", "DEL", "ALL"];
-/* Standalone: movy-host runs this file instead of Schwung and Move's own software is not there. Back never leaves;
-   the power button or Shift + Back asks. */
-const alone = () => !!globalThis.movy_host, LEAVE = ["STAY IN BITLOCK", "POWER OFF", "LEAVE TO SCHWUNG"];
+/* movy-host runs this file instead of Schwung, and Move's own software is not there. Back never leaves; the power button or Shift + Back asks. */
+const LEAVE = ["STAY IN BITLOCK", "POWER OFF", "LEAVE TO SCHWUNG"];
 /* which steps the generator would fill */
 export function plan(hits, n, shift, random, len) {
     let on = Array.from({ length: n }, (_, i) => ((i + n - shift % n) % n) * Math.min(hits, n) % n < Math.min(hits, n));
@@ -122,7 +123,7 @@ export function plan(hits, n, shift, random, len) {
 
 const M_CLIPS = 1, M_TRACKS = 2, NO_ROWS = Array(4).fill(NONE).join();   /* the screens behind Menu and Shift + Menu */
 const m = new Mirror(ledFor);
-const ui = { spage: 0, oct: 0, note: 48, touch: -1, trigPage: 0, panel: -1, local: [2, 100, 0, 1, 0, 0, 0, 1, 30, 0, 0], shaped: null, bank: 0, fader: 0, take: 0, picker: -1, copied: false, chord: false, used: false, downAt: 0, toast: "", toastTo: 0, wantPage: -1, wantTo: 0, wantLen: 0, lenTo: 0,
+const ui = { spage: 0, oct: 0, note: 48, touch: -1, trigPage: 0, panel: -1, local: [2, 100, 0, 1, 0, 0, 0, 1, 30, 0, 0, 0], shaped: null, bank: 0, fader: 0, take: 0, picker: -1, copied: false, chord: false, used: false, downAt: 0, toast: "", toastTo: 0, wantPage: -1, wantTo: 0, wantLen: 0, lenTo: 0,
     arming: null, arranging: false, menu: 0, menuUsed: false, menuAt: 0, from: -1, clip: null, scenes: 0, rows: NO_ROWS, cursor: 0, named: "",   /* menu: which screen is open. clip: the one being copied, scenes: the first or second eight, rows: the tracks Bitwig was told, cursor: the line in the list of tracks, named: as rows, for the mixer */
     root: 0, slot: 0, force: 100, onStep: null, lent: new Map(), faceTo: 0,   /* of BUILD and OWN: the chord played last in each, how hard, the one on the held steps, the upper pads held now, and until when the screen shows the chord */
     newTrack: -1, leave: -1, slicesUp: 0, loading: false, listed: 0, onAdd: false, failed: 0, places: [], filterTurn: 0, carry: null, typing: false, words: "", refused: -1,
@@ -143,9 +144,6 @@ let morph = null;               /* { v, at, sentAt, dirty }: the volume knob, fa
 const tops = Array.from({ length: STRIPS * 2 }, () => ({ v: 0, at: 0 }));   /* the highest point of each level, held for a second */
 let ear = null, heardAt = 0;     /* the last note a Tuner heard, which stays for a moment */
 let steps = [], lane = -1, now = 0, redraw = true, drawnAt = 0;
-/* Schwung's screen reader. seen: what draw() worked out about the knobs. hush: nothing is said, as it would talk into the music. Without Schwung there is none */
-const voice = new Voice(), speaks = () => !alone() && typeof globalThis.host_send_screenreader === "function", hear = (t) => { if (speaks()) voice.event(now, t); };
-let seen = null, hush = false, tuned = { note: "", off: 0 };
 
 const link = new Link((p) => move_midi_external_send(p), (type, i, d) => {
     if (m.apply(type, i, d)) { ui.cursor = m.placeOf(m.sel); dropHold(); guess.clear(); knobs.clear(); sets.clear(); drafts.clear(); ui.picker = -1; ui.newTrack = -1; ui.wantPage = -1; ui.lenTo = 0; ui.spage = 0; }
@@ -163,7 +161,7 @@ const link = new Link((p) => move_midi_external_send(p), (type, i, d) => {
     redraw = true;
 }, () => { ui.rows = NO_ROWS; pads.clear(); force.clear(); hand.clear(); ui.typing = false; ui.carry = null; ui.refused = link?.up ? m.refused : -1; ui.lent.clear(); dropHold(); guess.clear(); knobs.clear(); m.sounding = []; m.head = m.headIn = NONE; m.held.step = NONE; ui.panel = -1; sets.clear(); drafts.clear(); faders.clear(); redraw = true; });
 
-const holding = () => steps.length > 0, toast = (t) => { ui.toast = t; ui.toastTo = now + 1200; redraw = true; if (!hush) hear(sayOf(t)); };
+const holding = () => steps.length > 0, toast = (t) => { ui.toast = t; ui.toastTo = now + 1200; redraw = true; };
 /* the device list: what Bitwig sent, and a last line to add one */
 const noDevice = (n) => n >= MIX && n <= GLOBAL, own = (x) => noDevice(x.number);
 function listed() {
@@ -216,7 +214,7 @@ function stepPage(n) {
         if (holding()) return toast("LET GO FIRST");
         link.cmd(T.WINDOW, [w]); m.clip.window = w; m.flags.fill(0); m.lockedAt.forEach((l) => l.fill(false)); m.head = NONE; guess.clear();   /* Bitwig sends them at once */
     }
-    ui.spage = n & 3; hear(`Steps ${n * 16 + 1} to ${n * 16 + 16}`);
+    ui.spage = n & 3;
 }
 /* steps of a beat and of a bar, by the length of a step as in STEP_LENGTHS */
 const beatLen = () => rhythmic() ? 4 : [1, 2, 4, 8, 3, 6][m.clip.grid] ?? 4, barLen = () => beatLen() * 4;
@@ -418,7 +416,7 @@ function stepDown(x) {
         ui.tools = -1; ui.newTrack = -1; ui.picker = -1; if (on && !anyTrigger() && pads.size) {   /* the first step: from now on the held pads play in the rhythm */
             for (const [p, notes] of pads) { for (const n of notes) link.note(false, n, 0); hand.set(p, fixed(100)); } sendHand();
         }
-        link.cmd(T.RHYTHM, [0, x, on ? 1 : 0]); guess.set(x, { on, to: now + ECHO }); hear(`Step ${x + 1} ${on ? "on" : "off"}`); return;
+        link.cmd(T.RHYTHM, [0, x, on ? 1 : 0]); guess.set(x, { on, to: now + ECHO }); return;
     }
     if (btn.has(C.MoveDelete) && !holding()) { if (isOn(x)) { link.cmd(T.TRIG, [x, 0, 0, 0]); guess.set(x, { on: false, to: now + ECHO }); toast(`STEP ${first() + x + 1} CLEARED`); } return; }
     if (btn.has(C.MoveCopy)) {
@@ -439,7 +437,7 @@ function stepUp(x) {
         const on = !isOn(x);
         if (!m.clip.notes) toast("NOT A NOTE TRACK");
         else if (on && first() + x >= m.clip.len && m.clip.exists) toast("CLIP ENDS AT " + m.clip.len);
-        else { link.cmd(T.TRIG, [x, on ? 1 : 0, on ? stepNote() : ui.note, fixed(100)]); guess.set(x, { on, to: now + ECHO }); hear(`Step ${first() + x + 1} ${on ? "on" : "off"}`); }
+        else { link.cmd(T.TRIG, [x, on ? 1 : 0, on ? stepNote() : ui.note, fixed(100)]); guess.set(x, { on, to: now + ECHO }); }
     }
     steps.splice(at, 1);
     edits.clear();
@@ -617,13 +615,13 @@ function padDown(p, v) {
     if (link.up && mode().tap?.(env, p)) { pads.set(p, []); renote(); return env.show(); }
     const notes = padNotes(p), fills = link.up && mode().fills?.(env, p); if (!notes.length && !fills) return;
     if (link.up && rhythmic() && anyTrigger()) {
-        pads.set(p, notes); hand.set(p, v); sendHand(); hush = true; mode().press(env, p, notes, v); hush = false;
+        pads.set(p, notes); hand.set(p, v); sendHand(); mode().press(env, p, notes, v);
         if (m.rec && m.playing && !runs() && !m.arranger.rec) toast("CLIP NOT PLAYING"); return;
     }
     const shared = heldNotes(false, p), wrote = heldNotes(true, p); for (const n of notes) if (shared.has(n)) link.note(false, n, 0);   /* struck again, so that one start always has one end */
     const sent = notes.filter((n) => link.note(true, n, v)); if (sent.length || fills) pads.set(p, sent);
     if (m.rec && m.playing && !holding() && m.clip.notes) { if (!runs()) { if (!m.arranger.rec) toast("CLIP NOT PLAYING"); } else { for (const n of notes) { if (wrote.has(n)) link.cmd(T.PLAYED, [0, n, 0]); link.cmd(T.PLAYED, [1, n, v]); } taken.add(p); } }
-    hush = m.playing && !holding(); mode().press(env, p, notes, v); hush = false; if (link.up && rhythmic()) toast("SET STEPS FIRST");   /* until then the pads just play */
+    mode().press(env, p, notes, v); if (link.up && rhythmic()) toast("SET STEPS FIRST");   /* until then the pads just play */
 }
 /* on the repeat page of a held step the top pads are the passes of its cycle */
 const passPad = (p) => holding() && ui.trigPage === 2 && p >= 24 && (p & 7) < cycleLen() && cycleLen() > 1;
@@ -650,7 +648,7 @@ function button(c) {
     if (c >= C.MoveRow4 && c <= C.MoveRow1) {
         const r = C.MoveRow1 - c; if (btn.has(C.MoveMute)) return mute(rowTrack(r));
         if (holding()) return;
-        if (sh) { toRows((m.group & ~3) + r); hear("Track buttons: " + besides().join(", ")); } else if (rowTrack(r) >= 0) link.cmd(T.SELECT, [rowTrack(r)]);
+        if (sh) toRows((m.group & ~3) + r); else if (rowTrack(r) >= 0) link.cmd(T.SELECT, [rowTrack(r)]);
     }
     else if (c === C.MovePlay && sh) { link.cmd(T.ARRANGE, [1]); toast("ARRANGER PLAYS"); }
     else if (c === C.MovePlay) link.cmd(T.PLAY, [m.playing ? 0 : 1]);
@@ -672,7 +670,7 @@ function button(c) {
     else if (c === C.MoveLeft || c === C.MoveRight) stepPage(pageAt() + (c === C.MoveRight ? 1 : -1));
     else if (c === C.MoveUndo) { link.cmd(T.UNDO, [sh ? 1 : 0]); toast(sh ? "REDO" : "UNDO"); }
     else if (c === C.MoveMainButton) jogClick();
-    else if (c === C.MoveBack) { if (ui.carry && !ui.carry.sent) { ui.picker = ui.carry.from; ui.carry = null; } else if (m.browser.open && ui.typing) typing(false); else if (m.browser.open) link.cmd(T.BROWSER_CMD, [0]); else if (ui.newTrack >= 0) ui.newTrack = -1; else if (ui.picker >= 0 || ui.menu || ui.tools >= 0 || ui.panel >= 0) { closePanel(); ui.picker = -1; ui.menu = 0; ui.tools = -1; } else park(); }
+    else if (c === C.MoveBack) { if (setBack()) return; if (m.browser.open && ui.typing) typing(false); else if (m.browser.open) link.cmd(T.BROWSER_CMD, [0]); else if (ui.newTrack >= 0) ui.newTrack = -1; else if (ui.picker >= 0 || ui.menu || ui.tools >= 0 || ui.panel >= 0) { closePanel(); ui.picker = -1; ui.menu = 0; ui.tools = -1; } }
     else if (c === C.MoveCopy) { ui.copied = false; ui.from = -1; ui.clip = null; }
     else if (c === C.MoveDelete && m.browser.open && ui.typing) type(sh ? "ALL" : "DEL");
 }
@@ -683,20 +681,18 @@ function typing(on) {
 }
 function type(key) {
     const was = ui.words; ui.words = key === "ALL" ? "" : key === "DEL" ? was.slice(0, -1) : was.length < 24 ? was + key.toLowerCase() : was;
-    if (ui.words !== was) hear({ ALL: "all deleted", DEL: "deleted", " ": "space", "-": "dash", ".": "dot", "&": "and" }[key] ?? key);
     if (ui.words !== was) link.cmd(T.SEARCH, [ui.words.length, ...[...ui.words].map((c) => c.charCodeAt(0))]); redraw = true;
 }
-/* Back with nothing open: into the background, as in other Schwung tools */
-function park() { if (alone()) return; rest(); link.flush(); btn.clear(); ownVolume(0); globalThis.host_suspend_overtake?.(); }
+/* a carried device goes back to where it was */
+function setBack() { const c = ui.carry; if (!c || c.sent) return false; ui.picker = c.from; ui.carry = null; return true; }
 /* nothing stays held or unsent */
-function rest() { flushEdits(); releaseAll(); if (btn.has(C.MoveCapture) && m.fill) link.cmd(T.FILL, [0]); if (holding()) link.cmd(T.HOLD, [NONE]); dropHold(); flushKnobs(); closePanel(); }
+function rest() { setBack(); flushEdits(); releaseAll(); if (btn.has(C.MoveCapture) && m.fill) link.cmd(T.FILL, [0]); if (holding()) link.cmd(T.HOLD, [NONE]); dropHold(); flushKnobs(); closePanel(); }
 function askLeave() { if (ui.leave < 0) { rest(); ui.leave = 0; } redraw = true; }
 function leaveKey(d1, v) {
     if (d1 === C.MoveMainKnob) ui.leave = clamp(ui.leave + Math.sign(v < 64 ? v : v - 128), 0, LEAVE.length - 1);
     else if (d1 === C.MoveBack && v) ui.leave = -1;
     else if (d1 === C.MoveMainButton && v) { const n = ui.leave; ui.leave = -1; if (n === 1) globalThis.host_power_off(); else if (n === 2) globalThis.host_exit_module(); }
 }
-const ownVolume = (on) => globalThis.shadow_set_overtake_suppress_master_volume?.(on);   /* else Move changes its own volume too */
 function buttonUp(c) {
     if (c === C.MoveSample) flushKnobs(); if (c === C.MoveShift) putDown();
     if (c === C.MoveCopy) { ui.copied = false; ui.from = -1; ui.clip = null; }
@@ -817,7 +813,6 @@ const number = () => m.track ? "" + (m.sel + 1) : "NO TRACK", whose = () => !m.t
 /* a page of settings: a picture above their names. cells: eight of { label, name, min, max, q, options, from, flip (its line is full at the first option), telling (its value is its label), below (shorter words for the row below) } or null; value: the real one;
    show: in words; face and info: the picture and what it shows */
 function settings({ tab, name = "", right, cells, value, show, face, info, index = 0, count = 1, groups, footer }) {
-    seen = { cells, value, show, info };
     const from = (F) => F.from ?? (F.min < 0 ? F.min / (F.min - F.max) : 0), touched = cells[ui.touch];
     if (touched) touchHeader(ctx, touched.name, show(touched, value(touched, ui.touch)) ?? ""); else header(ctx, tab, name, right);
     picturePage(ctx, { face, info, values: cells.length <= 4, touched: ui.touch, index, count, groups: groups ?? Array.from({ length: count }, (_, i) => i), knobs: Array.from({ length: KNOBS }, (_, k) => { const F = cells[k]; if (!F) return null; const v = value(F, k), to = F.max > F.min ? (v - F.min) / (F.max - F.min) : 0, at = F.flip ? 1 - to : to; return { label: F.telling && v ? show(F, v) : F.label, value: show(F, v) ?? "", below: F.below?.(v), now: at, base: at, locked: false, from: from(F), live: false, marked: false }; }) });
@@ -878,7 +873,7 @@ function drawTools() {
 function draw() {
     clear_screen();
     if (ui.leave >= 0) { header(ctx, "BITLOCK", "", "POWER"); listPage(ctx, { icon: ["stay", "power", "door"][ui.leave], rows: LEAVE.map((name, i) => ({ name, chosen: i === ui.leave })) }); return foot([["CLK", "OK"], ["BACK", "CANCEL"]]); }
-    if (!link.up) { connectPage(ctx, { old: link.status === "version" }); if (alone()) foot([["SHIFT+BACK", "LEAVE"]]); return; }
+    if (!link.up) { connectPage(ctx, { old: link.status === "version" }); return foot([["SHIFT+BACK", "LEAVE"]]); }
     if (m.browser.open) {
         const b = m.browser, k = ui.touch, type = b.type || "BROWSER", filters = FILTERS.map((f, i) => { const x = b.filters[i]; return [f, !x || !x.on ? "" : x.chosen ? x.name : "ALL"]; });
         if (ui.typing) { header(ctx, "SEARCH", type, b.total + " FOUND"); typePage(ctx, { text: ui.words, keys: KEYS.map((x) => ({ " ": "SPC", DEL: "<-" })[x] ?? x), note: ["0-9", "ON", "STEP"] }); return foot([["JOG", "RESULTS"], ["MENU", "OK"]]); }
@@ -945,7 +940,6 @@ function draw() {
         /* Bitwig gives text for the base value only, so a lock reads as a percentage */
         const n = slices();
         show = (key, raw, where) => { const k = +key.slice(1), d = dec && dec[k], v = d ? d.value : raw; if (slicePage() && (k === COUNT || k === SLICE && n)) return k === COUNT ? "" + (n || "OFF") : sliceAt(v, n) + (where === "header" ? " OF " + n : ""); return list[k] ? (where === "header" && !d && Math.round(v) === real(k, m.params[k].value) && !/^(true|false)$/.test(m.params[k].text) && m.params[k].text) || (list[k][Math.round(v)] ?? null) : d ? Math.round(v * 100) + "%" : m.params[k].text; };
-        seen = { dec, values, show, list };
     }
     const label = m.page.name || m.page.device, right = m.page.off && !h && !scene ? "OFF" : label === middle ? "" : label;
     const o = { page, metaIndex: buildMetaIndex({ chainParams: chain }), values, modValues: mod, decorations: dec, viz, pageIndex: at, pageCount: groups.length, pageGroups: groups, touched: ui.touch, displayFor: show,
@@ -968,84 +962,12 @@ function draw() {
         : scene ? (btn.has(C.MoveDelete) ? [["KNB", "TAKE OUT"]] : [["KNB", "SET"], ["VOL", "FADE"], ["< >", "A B"]]) : btn.has(C.MoveMute) ? m.page.device && !noDevice(flat[m.page.index]) ? [["STEP TRACK", "MUTE"], ["CLK", m.page.off ? "ON" : "OFF"]] : [["STEP", "MUTE"], ["TRACK", "MUTE"]] : btn.has(C.MoveDelete) ? [["STEP", "CLEAR"], ["KNB", "LOCKS"]] : btn.has(C.MoveCopy) ? [["STEP", ui.copied ? "PASTE" : "COPY"], ...(mode().stores && !ui.copied ? [["PAD", "STORE SET"]] : [])] : clickedPage() && chain.length ? [["KNB", "KEEP"], ["DEL", "LET GO"]] : audio() ? [["STEP", "LOOP"], ["JOG", "PAGE"], ["CLK", "DEV"]] : [["JOG", "PAGE"], ["CLK", "DEVICE"]]);
 }
 
-/* ---------- the screen in words, in the order of draw(): what is open, and what is held or touched on it. See Voice.see for the lines */
-const trackName = (t) => t < TRACKS && !m.strip(t).name ? `track ${t + 1}` : nameOf(m.strip(t).name), besides = () => [0, 1, 2, 3].map(rowTrack).filter((t) => t >= 0).map(trackName), placeIn = (i, n) => n > 1 ? `, ${i + 1} of ${n}` : "";
-/* the names of a page of knobs; behind a gap the number tells which knob comes next */
-const knobNames = (l) => l.map((n, k) => { const t = n && nameOf(n); return !n ? "" : !t ? `knob ${k + 1}` : (k && !l[k - 1] ? `knob ${k + 1} ` : "") + t; }).filter(Boolean).join(", "), laneSaid = () => m.drum.name ? nameOf(m.drum.name) : noteOf(noteName(m.drum.lane));
-function told() {
-    const base = [], over = [], line = (l) => (key, text, quiet) => { if (text) l.push([key, "" + text, !!quiet]); }, put = line(base), add = line(over), k = ui.touch, all = [base, over], above = [null, over];
-    const who = () => put("who", m.track ? `Track ${m.sel + 1}, ${trackName(m.sel)}` : "No track chosen"), touch = (name, value) => { if (name) { add("touch" + k, name + ":"); add("value" + k, value); } else add("touch" + k, `knob ${k + 1}: nothing`); };
-    const touchCell = () => { const F = seen.cells[k]; if (k >= 0) touch(F?.name, F && (F.name === "Knob" ? aim() < 0 ? "none" : nameOf(m.params[aim()].name) : settingOf(F.name, seen.show(F, seen.value(F, k))))); };
-    if (!link.up) { put("screen", "Bitlock"); put("line", link.status === "version" ? "Move and Bitwig need the same version of Bitlock" : "waiting for Bitwig on the USB-C cable"); return all; }
-    if (m.browser.open) {
-        const b = m.browser, found = b.total ? b.total + " found" : "nothing found", x = b.filters[k], one = b.rows.find((r) => r?.on && r.chosen);
-        if (ui.typing) { put("screen", "Search"); put("words", ui.words, true); put("found", found); return all; }
-        put("screen", "Browser"); put("type", nameOf(b.type)); if (k >= 0 && k < FILTERS.length) { touch(FILTERS[k].toLowerCase(), !x?.on ? "not here" : x.chosen ? nameOf(x.name) : "all"); add("found", found); return all; }
-        put("line", one ? nameOf(one.name) + placeIn(b.at - 1, b.total) : found); return all;
-    }
-    if (m.arranger.left) { put("screen", "Count-in"); put("line", m.arranger.left); return all; }
-    if (ui.newTrack >= 0) { const x = NEW_TRACKS[ui.newTrack]; put("screen", "New track"); put("line", sayOf(x.name) + placeIn(ui.newTrack, NEW_TRACKS.length)); put("about" + ui.newTrack, sayOf(x.note)); return all; }
-    if (ui.picker >= 0) {
-        const list = listed(), at = Math.min(ui.picker, list.length - 1), x = list[at]; put("screen", m.rack.view ? "Inside " + nameOf(m.rack.title) : "Devices"); who(); if (!x) { put("line", "empty, fill it in Bitwig"); return all; }
-        const c = m.rack.view === 1 ? null : chainItem(x), named = !c || !x.add && !own(x); put("line", (named ? nameOf(c ? c.name : x.name) : sayOf(c.name)) + placeIn(at, list.length)); put("off" + at, x.off && (c ? "off" : "muted"));
-        put("about" + at, c ? sayOf(c.note.replace(/^OFF(, )?/, "")) : x.empty ? "empty" : x.inside ? "more inside" : ""); return all;
-    }
-    if (ui.menu && !holding()) {
-        const t = m.shown[ui.cursor], from = ui.scenes * 8; if (ui.menu === M_TRACKS) {
-            put("screen", "Tracks"); put("line", (t === undefined ? "new track" : trackName(t)) + placeIn(ui.cursor, lines())); if (t === undefined) return all;
-            put("group" + t, m.isGroup(t) && "group"); put("open" + t, m.isGroup(t) && (m.isOpen(t) ? "open" : "folded")); put("in" + t, m.depth(t) > 0 && "in a group"); put("mute" + t, m.tracks[t].mute && "muted"); put("now" + t, t === m.sel && "chosen"); return all;
-        }
-        put("screen", "Clips"); put("from", `${from + 1} to ${from + 8}`); put("pattern", m.pattern === NONE ? "" : `pattern ${m.pattern + 1}` + (m.queued === NONE ? "" : `, then ${m.queued + 1}`));
-        for (let r = 0; r < 4; r++) { const i = rowTrack(r), l = Array.from({ length: 8 }, (_, s) => from + s).filter((s) => clipAt(r, s) & 1).map((s) => s + 1); if (i >= 0) put("row" + r, `${trackName(i)}${m.strip(i).mute ? ", muted" : ""}, ${l.length ? (l.length > 1 ? "clips " : "clip ") + runsOf(l) : "no clips"}`); }
-        return all;
-    }
-    if (btn.has(C.MoveLoop) && !holding()) { add("loop", rhythmic() ? "Rhythm length" : "Clip length"); add("length", !rhythmic() && !m.clip.exists ? "no clip" : "length " + seqLen()); return above; }
-    if (panel() === S_MIXER) {
-        const x = m.mixer, i = column(k), t = x.tracks[i], stems = ui.fader === STEMS, s = stems ? m.stems[i & 7] : m.strip(i), l = [0, 1, 2, 3, 4, 5, 6, 7].map(column).filter((n) => m.strip(n).exists);
-        put("screen", "Mixer"); if (!mixed()) return all; put("kind", nameOf(x.name)); if (!stems) { who(); put("bank", !l.length ? "" : ui.bank < OTHERS ? "faders of tracks " + runsOf(l.map((n) => n + 1)) : "faders of effect tracks and master"); }
-        if (k < 0) { if (ui.fader === SIDES && sets.has(V.FADER)) { add("touch", "Crossfader:"); add("value", nameOf(m.values[V.FADER].text)); } return all; }
-        const there = t && t.kind === x.kind && t.has; touch(there && (stems ? nameOf(s.name) || `stem ${k + 1}` : trackName(i)), there && (ui.fader === SIDES ? ["side A", "both sides", "side B"][Math.round((faders.get(i)?.v ?? t.v) * 2)] : nameOf(t.text)));
-        if (there) { add("mute" + k, s.mute && "muted"); add("solo" + k, t.solo && "solo"); add("arm" + k, t.arm && "armed"); } return all;
-    }
-    if (panel() === S_TAKES) { const l = takes(), p = l[ui.take]; put("screen", "Takes"); who(); put("line", p === undefined ? "no clip on this track" : `pattern ${p + 1}` + placeIn(ui.take, l.length)); put("now" + p, p !== undefined && p === m.pattern && "is played now"); put("click", p !== undefined && "click to play", true); return all; }
-    const open = panel() >= 0, tools = ui.tools >= 0 && !holding();
-    if (open || tools) {
-        const none = seen.info.none; put("screen", open ? sayOf(PANELS[ui.panel][0]) : ui.tools ? "Options" : "Generator"); if (none) put("none", none === true ? "no clip" : sayOf(none));
-        if (ui.panel === S_SHAPE && aim() >= 0) put("aim", "for " + nameOf(m.params[aim()].name)); put("cells", knobNames(seen.cells.map((F) => F?.name)));
-        put("click", open ? { [S_QUANT]: "click to quantize", [S_TEMPO]: "click to tap the tempo", [S_ARP]: "click to end the notes", [S_SHAPE]: "click to write" }[ui.panel] : !ui.tools && "click to write", true); touchCell(); return all;
-    }
-    const h = holding(), scene = sceneEdit(), H = m.held.step === steps[0] ? m.held : { count: 0, notes: [] }, below = ui.panel >= 0 || ui.menu > 0;
-    if (h) {
-        const x = steps[0], tr = heldNow(1, 7); add("step", steps.length > 1 ? steps.length + " steps" : `Step ${first() + x + 1}`);
-        if (steps.length < 2) { add("silent", silent(x) && "muted"); add("note", !H.count ? isOn(x) ? "" : "empty" : m.drum.on ? laneSaid() : H.notes.slice(0, H.count).map((n) => noteOf(noteName(clamp(n + tr, 0, 127)))).join(", ") + (H.count > 4 ? ` and ${H.count - 4} more` : "")); }
-    }
-    if (ui.faceTo && mode().picture) { const c = mode().picture(env); if (c.line === undefined) { add("chord", chordOf(c.name)); add("shape", sayOf(c.shape.replace(/ {2}/g, ", "))); } else { add("place", sayOf(c.key)); add("chord", chordOf(c.name)); add("notes", c.notes.map((n) => noteOf(noteName(n))).join(", ")); } return above; }
-    if (h && ui.trigPage) { add("trig", sayOf(HELD[ui.trigPage][0]) + " page"); add("~cells", knobNames(seen.cells.map((F) => F?.name))); touchCell(); return above; }
-    const flat = m.page.groups, group = flat[m.page.index], mine = flat.flatMap((g, i) => g === group ? [i] : []), names = m.params.map((p) => p.exists ? p.name : ""), any = names.some(Boolean), at = mine.indexOf(m.page.index), { dec, values, show, list } = seen;
-    if (scene) add("scene", "Scene " + "AB"[side()]);
-    if (!h) { who(); put("drum", m.track && m.drum.on && laneSaid(), m.rec && m.playing); }
-    if (m.track) {
-        const device = nameOf(fullName(m.page.device)), name = nameOf(m.page.name); put("device", device); put("off", m.page.off && "off"); put("page", [name !== device && name, mine.length > 1 && `page ${at + 1} of ${mine.length}`].filter(Boolean).join(", "));
-        put("knobs", any ? knobNames(names) : m.tuner ? "play a note" : clickedPage() ? "click a knob in Bitwig" : group === REMOTES || group === GLOBAL ? "add knobs in Bitwig" : "no knobs on this page");
-        if (!any && m.tuner && heardAt && !h) {   /* a note that wavers a little is not said over and over */
-            const c = Math.round(ear.cents), off = Math.abs(c) <= 3 ? 0 : c; if (ear.note !== tuned.note || !off !== !tuned.off || Math.abs(off - tuned.off) > 4) tuned = { note: ear.note, off };
-            add("tune", `${noteOf(tuned.note)}, ${tuned.off ? `${Math.abs(tuned.off)} cents ${tuned.off < 0 ? "flat" : "sharp"}` : "in tune"}`);
-        }
-    }
-    const locked = names.filter((n, i) => n && dec?.[i]); add("+locked" + m.page.index, locked.length && (h ? "locked: " : "holds ") + locked.map(nameOf).filter(Boolean).join(", "), true);
-    if (k >= 0) {
-        const p = m.params[k], d = dec?.[k], t = p.exists ? show("p" + k, values["p" + k], "header") ?? "" : "", i = list[k] ? list[k].indexOf(t) : -1, on = !h && !scene && !rhythmic() ? m.lockedAt[k].flatMap((v, x) => v ? [first() + x + 1] : []) : [];
-        touch(p.exists && (nameOf(p.name) || `knob ${k + 1}`), /^(ON|OFF|\d+ OF \d+)$/.test(t) ? sayOf(t) : nameOf(i >= 0 ? m.options[k][i] : t)); if (d) add("lock" + k, h ? "locked" : "in the scene"); if (on.length) add("locks" + k, `locked on step${on.length > 1 ? "s" : ""} ${runsOf(on)}`, true);
-    }
-    return h && below ? above : all;
-}
-
 /* the shared LED cache outlives a module, while Schwung clears the lights before init */
 const repaint = () => { invalidateLedCache(); shown.forEach((x) => x.clear()); redraw = true; };
-globalThis.init = () => { voice.forget(); repaint(); ownVolume(1); };
-globalThis.onResume = () => { voice.forget(); if (m.fill && btn.has(C.MoveCapture)) link.cmd(T.FILL, [0]); repaint(); btn.clear(); ui.menu = 0; ui.from = -1; ui.clip = null; ui.tools = -1; ui.newTrack = -1; closePanel(); ownVolume(1); ui.touch = -1; dropHold(); redraw = true; };
-globalThis.onUnload = () => { flushEdits(); if (btn.has(C.MoveCapture) && m.fill) link.cmd(T.FILL, [0]); releaseAll(); link.close(); ownVolume(0); };
-globalThis.tick = () => { now = Date.now(); link.tick(now); if (link.up) timers(); paint(); if (redraw && now - drawnAt >= DRAW_EVERY) { redraw = false; drawnAt = now; draw(); if (speaks()) voice.see(now, ...told()); } voice.tick(now); };
+const sound = new UsbSound();
+globalThis.init = () => { repaint(); ui.local[LOUD.local] = sound.start(); };
+globalThis.onUnload = () => { flushEdits(); if (btn.has(C.MoveCapture) && m.fill) link.cmd(T.FILL, [0]); releaseAll(); link.close(); sound.stop(); };
+globalThis.tick = () => { now = Date.now(); link.tick(now); sound.tick(now, ui.local[LOUD.local]); if (link.up) timers(); paint(); if (redraw && now - drawnAt >= DRAW_EVERY) { redraw = false; drawnAt = now; draw(); } };
 globalThis.onPowerButton = askLeave;   /* movy-host calls it */
 globalThis.onMidiMessageExternal = (d) => link.feed(d);
 globalThis.onMidiMessageInternal = (msg) => {
@@ -1063,13 +985,13 @@ globalThis.onMidiMessageInternal = (msg) => {
     } else if (st === 0xb0) {
         redraw = true;
         if (ui.leave >= 0) { if (v === 0) btn.delete(d1); else if (d1 === C.MoveShift) btn.add(d1); leaveKey(d1, v); return; }
-        if (alone() && d1 === C.MoveBack && v && btn.has(C.MoveShift)) { askLeave(); return; }
+        if (d1 === C.MoveBack && v && btn.has(C.MoveShift)) { if (!setBack()) askLeave(); return; }
         const turn = v < 64 ? v : v - 128;
         if (d1 >= C.MoveKnob1 && d1 <= C.MoveKnob8) { if (link.up && turn) knobTurn(d1 - C.MoveKnob1, turn); }
         else if (d1 === C.MoveMaster) { if (link.up && turn && panel() === S_MIXER && ui.fader === SIDES) fadeSides(turn); else if (link.up && turn) morphTo((morph ? morph.v : m.scenes.morph) + turn * TURN * (btn.has(C.MoveShift) ? .2 : 1)); }
         else if (d1 === C.MoveMainKnob) { if (link.up && turn) jogTurn(Math.sign(turn)); }
         else if (v === 0) { btn.delete(d1); if (link.up) buttonUp(d1); }
-        else { btn.add(d1); if (link.up) button(d1); else if (d1 === C.MoveBack) park(); }
+        else { btn.add(d1); if (link.up) button(d1); }
         redraw = true;
     }
 };

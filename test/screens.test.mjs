@@ -5,7 +5,7 @@ import { stage, DEVICES, ascii, hash, sheet } from "./stage.mjs"; import { own }
 const here = (f) => fileURLToPath(new URL(f, import.meta.url)), update = process.argv.includes("--update"); let bad = 0;
 const ok = (c, t, why = "") => { console.log((c ? "ok  " : "FAIL ") + t + (c ? "" : ": " + why)); if (!c) bad++; };
 const { build } = createRequire(here("../../schwung-movy/package.json"))("esbuild"), dir = mkdtempSync(join(tmpdir(), "bitlock-"));
-/* the parts by themselves, once with today's Schwung and once with the copy the standalone version brings along */
+/* the parts by themselves, once with today's Schwung and once with the copy Bitlock brings along */
 const load = async (shared, name) => { const out = join(dir, name + ".mjs"); await build({ stdin: { contents: 'export * from "./faces/index.mjs"; export * from "./names.mjs"; export * from "./canvas.mjs"; export * from "./icons.mjs"; export * from "./faces/own.mjs"; export * from "./faces/slices.mjs"; export { fontWidth4x5 } from "/data/UserData/schwung/shared/param_pages/font4x5.mjs"', resolveDir: here("../move") }, bundle: true, format: "esm", outfile: out, plugins: [{ name: "s", setup(b) { b.onResolve({ filter: /^\/data\/UserData\/schwung\/shared\// }, (a) => ({ path: here(shared + a.path.slice(29)) })); } }] }); return import(pathToFileURL(out)); };
 const { OWN, slicePicture, trackFace, inBar, ICONS, isBitwigs, iconOf, FACES, faceFor, smallFor, place, Canvas, noise, shortName, shortNames, shortOption, startOf, fontWidth4x5 } = await load("../../schwung/src/shared/", "now");
 const names = (p) => Array.from({ length: 8 }, (_, k) => p?.knobs[k] ? ascii(p.knobs[k].name, 24) : ""), title = (d) => ascii(d.name ?? d.file, 24);

@@ -51,7 +51,7 @@ Bitlock turns [Ableton Move](https://www.ableton.com/move/) into a step sequence
 </tr>
 </table>
 
-**Also there:** takes, audio loops, recording into the arranger, a clip editor for loops of up to 256 steps, swing, tap tempo, count-in, quantize, step mute, pad pressure, and undo. Bitlock also speaks through Schwung's screen reader.
+**Also there:** takes, audio loops, recording into the arranger, a clip editor for loops of up to 256 steps, swing, tap tempo, count-in, quantize, step mute, pad pressure, and undo. And you can hear Bitwig on Move's speaker and headphones.
 
 The [manual](https://reuteste.github.io/schwung-bitlock/manual/) explains all of it, with a searchable list of every button combination.
 
@@ -74,20 +74,14 @@ Bitlock has two halves. **Always install both from the same release.**
 **2. On Move**
 
 1. Open [move.local:7700](http://move.local:7700) on the computer. This is Schwung Manager.
-2. Go to Modules → Install Custom Module → From GitHub URL, enter `reuteste/schwung-bitlock`, and choose a version from the table below.
+2. Go to Modules → Install Custom Module → From GitHub URL, and enter `reuteste/schwung-bitlock`.
 3. Restart Move.
-
-| | `bitlock` | `bitlock-standalone` |
-|---|---|---|
-| Move's own software | keeps running behind it | closed while Bitlock runs |
-| Can start when Move powers on | no | yes |
-| Good for | going back and forth | using Move only for Bitwig |
-
-If you are not sure, take `bitlock`. You can also install both.
 
 **3. Open it**
 
-Hold **Shift**, touch the **volume knob** and click the **jog wheel**, then choose Bitlock. The same combination closes it again, even if something is stuck.
+Hold **Shift**, touch the **volume knob** and click the **jog wheel**, then choose Bitlock Standalone. It runs instead of Move's own software, which comes back when you leave with **Shift** + **Back**. The combination from above also closes it, even if something is stuck.
+
+Bitlock can also [start when Move powers on](https://reuteste.github.io/schwung-bitlock/manual/#install).
 
 ## Your first beat
 
@@ -142,7 +136,7 @@ some-folder/
 | `node manual/build.mjs` | Builds the manual, with pictures drawn by Bitlock's own code |
 | `./tools/pack.sh` | Builds everything, packs a release into `dist/` and updates `release.json` |
 
-The standalone version and `pack.sh` also need Movy's host. With an `aarch64-unknown-linux-gnu` compiler installed, run `SCHWUNG_PIN_TAG=v1.12.0 ./scripts/build-host.sh` and `SCHWUNG_PIN_TAG=v1.12.0 ./scripts/build-schwung-js.sh` in Movy, then `./move/standalone/build-host.sh` here.
+The Move half also needs Movy's host. With an `aarch64-unknown-linux-gnu` compiler installed, run `SCHWUNG_PIN_TAG=v1.12.0 ./scripts/build-host.sh` and `SCHWUNG_PIN_TAG=v1.12.0 ./scripts/build-schwung-js.sh` in Movy, then `./move/standalone/build-host.sh` here.
 
 | Folder | Content |
 |---|---|
@@ -164,11 +158,11 @@ The standalone version and `pack.sh` also need Movy's host. With an `aarch64-unk
 ## Thanks
 
 - [Schwung](https://github.com/charlesvestal/schwung) by Charles Vestal, which makes all this possible on Move
-- [Movy](https://github.com/DimaDake/schwung-movy) by megadake, for the look of the knob pages and the host inside the standalone version
+- [Movy](https://github.com/DimaDake/schwung-movy) by megadake, for the look of the knob pages and the host that runs Bitlock on Move
 - [Move Bitwig](https://github.com/pi43r/move-bitwig) by pi43r, the other Bitwig controller for Move. Take a look if you mostly launch clips.
 
 ## License
 
-[MIT](LICENSE). The standalone package contains parts of Movy and Schwung, also under MIT, with their licenses inside.
+[MIT](LICENSE). The package for Move contains parts of Movy and Schwung, also under MIT, with their licenses inside.
 
 Bitlock is not made or supported by Ableton, Bitwig or Elektron. Their names belong to them.
