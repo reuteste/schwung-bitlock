@@ -34,30 +34,34 @@ Bitlock turns [Ableton Move](https://www.ableton.com/move/) into a step sequence
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="manual/images/trig.png" width="100%" alt="Trig page: a note repeated eight times, only during a fill"><br><b>Trig settings</b><br>Probability, fills, first pass, 1:2 to 1:8 cycles, microtiming, and repeats with a curve. For each step.</td>
-<td width="50%" valign="top"><img src="manual/images/shape.png" width="100%" alt="Shapes page: a sine wave across sixteen steps"><br><b>Shapes</b><br>Writes a wave, a ramp or random values across the whole clip, as locks of one knob.</td>
+<td width="50%" valign="top"><img src="manual/images/gif/trig.gif" width="100%" alt="Animation: step 7 is held and gets a chance of 50 percent, a condition and repeats"><br><b>Trig settings</b><br>Probability, fills, first pass, 1:2 to 1:8 cycles, microtiming, and repeats with a curve. For each step.</td>
+<td width="50%" valign="top"><img src="manual/images/gif/shapes.gif" width="100%" alt="Animation: a sine wave is written across the clip, then the filter moves with it"><br><b>Shapes</b><br>Writes a wave, a ramp or random values across the whole clip, as locks of one knob.</td>
 </tr>
 <tr>
-<td valign="top"><img src="manual/images/scene.png" width="100%" alt="A fade between sound scene A and B on the filter page"><br><b>Sound scenes</b><br>Two sets of knob values for each track, and the volume knob fades between them.</td>
-<td valign="top"><img src="manual/images/slices.png" width="100%" alt="Slice page: each step plays its own slice of the sample"><br><b>Slices</b><br>Every step plays its own slice of a sliced Sampler. Pick them on the pads.</td>
+<td valign="top"><img src="manual/images/gif/scenes.gif" width="100%" alt="Animation: two knobs get values for scene A and B, and the volume knob fades between them"><br><b>Sound scenes</b><br>Two sets of knob values for each track, and the volume knob fades between them.</td>
+<td valign="top"><img src="manual/images/gif/slices.gif" width="100%" alt="Animation: step 7 is held, and a pad gives it another slice of the sample"><br><b>Slices</b><br>Every step plays its own slice of a sliced Sampler. Pick them on the pads.</td>
 </tr>
 <tr>
-<td valign="top"><img src="manual/images/chord.png" width="100%" alt="An A minor ninth chord on a small keyboard"><br><b>Pads for notes, drums and chords</b><br>One-pad chords in key, a chord builder, 16 chords of your own per track, basslines with accents and ties, and a mode that plays held pads in a rhythm.</td>
-<td valign="top"><img src="manual/images/arp.png" width="100%" alt="Arpeggiator going up through two octaves"><br><b>Arpeggiator and latch</b><br>17 patterns, separate for each track. Bitwig can record the result as notes.</td>
+<td valign="top"><img src="manual/images/gif/build.gif" width="100%" alt="Animation: A minor is held and gets a seventh, a ninth, a turn and a bass note"><br><b>Pads for notes, drums and chords</b><br>One-pad chords in key, a chord builder, 16 chords of your own per track, and a mode that plays held pads in a rhythm.</td>
+<td valign="top"><img src="manual/images/gif/arp.gif" width="100%" alt="Animation: three pads are held, and the arpeggiator plays them up through two octaves"><br><b>Arpeggiator and latch</b><br>17 patterns, separate for each track. Bitwig can record the result as notes.</td>
 </tr>
 <tr>
-<td valign="top"><img src="manual/images/generator.png" width="100%" alt="Generator: nine hits in sixteen steps"><br><b>Generator</b><br>Euclidean or random rhythms, with random velocity and locks if you like.</td>
-<td valign="top"><img src="manual/images/clips.png" width="100%" alt="Clips of four tracks, with what plays and what comes next"><br><b>Clips and patterns</b><br>Eight clips for each of four tracks on the pads, whole patterns on the steps. Up to 64 tracks, with groups that fold.</td>
+<td valign="top"><img src="manual/images/gif/generator.gif" width="100%" alt="Animation: nine hits are spread over sixteen steps and written into the clip"><br><b>Generator</b><br>Euclidean or random rhythms, with random velocity and locks if you like.</td>
+<td valign="top"><img src="manual/images/gif/clips.gif" width="100%" alt="Animation: clips of two tracks are started, then a pattern on all tracks"><br><b>Clips and patterns</b><br>Eight clips for each of four tracks on the pads, whole patterns on the steps. Up to 64 tracks, with groups that fold.</td>
 </tr>
 <tr>
-<td valign="top"><img src="manual/images/browser.png" width="100%" alt="Browser with a list of presets"><br><b>Devices and browser</b><br>Add, swap, move, copy and switch off devices. Browse and search devices, plug-ins and presets.</td>
-<td valign="top"><img src="manual/images/mixer.png" width="100%" alt="Mixer with eight faders and level meters"><br><b>Mixer</b><br>Volume, pan, sends, mute, solo, arm, crossfader and stems, with level meters.</td>
+<td valign="top"><img src="manual/images/gif/browser.gif" width="100%" alt="Animation: a reverb is found with three letters on the pads, and loaded"><br><b>Devices and browser</b><br>Add, swap, move, copy and switch off devices. Browse and search devices, plug-ins and presets.</td>
+<td valign="top"><img src="manual/images/gif/mixer.gif" width="100%" alt="Animation: the mixer with faders and level meters, then pan, sends and the crossfader"><br><b>Mixer</b><br>Volume, pan, sends, mute, solo, arm, crossfader and stems, with level meters.</td>
+</tr>
+<tr>
+<td valign="top"><img src="manual/images/gif/mono.gif" width="100%" alt="Animation: a small figure hops along a bassline, one step gets an accent and a roll, then all notes are thrown anew"><br><b>Basslines</b><br>One note for each step, with accents, ties, short notes and rolls. Write a line step by step, or throw the dice for new notes.</td>
+<td valign="top"><img src="manual/images/gif/record.gif" width="100%" alt="Animation: pads played while recording become steps, and a turned knob becomes locks"><br><b>Recording</b><br>What you play becomes steps, and knobs you turn become locks. If you like, each take gets a pattern of its own.</td>
 </tr>
 </table>
 
-**Also there:** takes, audio loops, recording into the arranger, a clip editor for loops of up to 256 steps, swing, tap tempo, count-in, quantize, step mute, pad pressure, and undo. And you can hear Bitwig on Move's speaker and headphones.
+**Also there:** audio loops, recording into the arranger, a clip editor for loops of up to 256 steps, swing, tap tempo, count-in, quantize, step mute, pad pressure, and undo. And you can hear Bitwig on Move's speaker and headphones.
 
-The [manual](https://reuteste.github.io/schwung-bitlock/manual/) explains all of it, with a searchable list of every button combination, and [all pictures](https://reuteste.github.io/schwung-bitlock/manual/pictures.html) shows what Move draws for each device.
+The [manual](https://reuteste.github.io/schwung-bitlock/manual/) explains all of it with 38 animations like these, and has a searchable list of every button combination, and [all pictures](https://reuteste.github.io/schwung-bitlock/manual/pictures.html) shows what Move draws for each device.
 
 ## Install
 
@@ -138,6 +142,7 @@ some-folder/
 | `./extension/build.sh install` | Builds the Bitwig half and installs it |
 | `node move/build.mjs` | Builds the Move half into `move/dist/` |
 | `node manual/build.mjs` | Builds the manual, with pictures drawn by Bitlock's own code |
+| `node manual/gifs.mjs` | Draws the animations. Needs Chrome and ffmpeg. With names, such as `lock,mono`, only those. |
 | `./tools/pack.sh` | Builds everything, packs a release into `dist/` and updates `release.json` |
 
 The Move half also needs Movy's host. With an `aarch64-unknown-linux-gnu` compiler installed, run `SCHWUNG_PIN_TAG=v1.12.0 ./scripts/build-host.sh` and `SCHWUNG_PIN_TAG=v1.12.0 ./scripts/build-schwung-js.sh` in Movy, then `./move/standalone/build-host.sh` here.

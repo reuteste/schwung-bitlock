@@ -19,6 +19,7 @@ export const PATCHES = [
     { file: "Poly Grid: all", name: "Poly Grid", pages: MODULES.filter((m) => m.kind !== "modulator" && m.kind !== "shaper").map(pageOf) }];
 /* which oscillator and which filter a Polymer has, or which shaper and filters a Filter+ or Sweep (Modules.java) */
 const kinds = (k) => MODULES.filter((m) => m.kind === k).map((m) => m.module), parts = (pages) => { const f = pages.map((p) => p.page).filter((p) => kinds("filter").includes(p)).slice(0, 2); return f.length ? [pages.find((p) => kinds("oscillator").includes(p.page) || p.page === "Saturator")?.page ?? "", ...f] : []; };
+export { parts };
 let clock = 1e6; Date.now = () => clock;
 /* what Bitwig's side sends: plain letters, cut to length (BitlockExtension.ascii) */
 const VOWELS = Object.fromEntries("ɪ I|ʏ Y|ɨ i-|ʉ u-|ɯ uu|ø oe|ɘ e-|ɵ o-|ɣ ov|ɤ ov|ə uh|ɛ eh|œ oeh|ɜ er|ɞ or|ʌ ah|ɔ aw|æ ae|ɐ ar|Œ OE|ɶ OE|ɑ aa|ɒ ao".split("|").map((x) => x.split(" ")));
