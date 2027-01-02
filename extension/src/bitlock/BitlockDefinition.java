@@ -6,7 +6,6 @@ import com.bitwig.extension.controller.api.ControllerHost;
 import java.util.UUID;
 
 public class BitlockDefinition extends ControllerExtensionDefinition {
-    // The port name differs between setups: a real Move on macOS has no brackets.
     private static final String[][] PORTS = { { "Ableton Move Standalone Port" }, { "Ableton Move (Standalone Port)" } };
     @Override public String getName() { return "Bitlock"; }
     @Override public String getAuthor() { return "Bitlock"; }
@@ -19,6 +18,14 @@ public class BitlockDefinition extends ControllerExtensionDefinition {
     @Override public String getHardwareModel() { return "Move Bitlock"; }
     @Override public int getNumMidiInPorts() { return 1; }
     @Override public int getNumMidiOutPorts() { return 1; }
-    @Override public void listAutoDetectionMidiPortNames(AutoDetectionMidiPortNamesList l, PlatformType p) { for (String[] n : PORTS) l.add(n, n); }
+    @Override public void listAutoDetectionMidiPortNames(AutoDetectionMidiPortNamesList l, PlatformType p) {
+        if (p == PlatformType.WINDOWS) {
+            for (int i = 1; i < 10; i++) {
+                String s = (i == 1 ? "" : i + "- ") + "Ableton Move MIDI";
+                l.add(new String[] { "MIDIIN4 (" + s + ")" }, new String[] { "MIDIOUT4 (" + s + ")" });
+            }
+        }
+        for (String[] n : PORTS) l.add(n, n);
+    }
     @Override public ControllerExtension createInstance(ControllerHost host) { return new BitlockExtension(this, host); }
 }

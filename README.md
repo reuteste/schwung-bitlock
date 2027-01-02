@@ -76,7 +76,7 @@ Bitlock has two halves. **Always install both from the same release.**
 **1. In Bitwig**
 
 1. Download [`Bitlock.bwextension`](https://github.com/reuteste/schwung-bitlock/releases/latest/download/Bitlock.bwextension) and put it into `Documents/Bitwig Studio/Extensions`.
-2. Connect Move. Bitwig should find it by itself. If not, go to Settings → Controllers → Add Controller → Ableton → Move Bitlock, and set both ports to `Ableton Move Standalone Port`.
+2. Connect Move. Bitwig should find it by itself. If not, go to Settings → Controllers → Add Controller → Ableton → Move Bitlock, and set both ports to `Ableton Move Standalone Port` (on Windows: `MIDIIN4 (Ableton Move MIDI)` and `MIDIOUT4 (Ableton Move MIDI)`).
 3. Switch off any other controller script for Move. Only one can use the connection.
 
 **2. On Move**
